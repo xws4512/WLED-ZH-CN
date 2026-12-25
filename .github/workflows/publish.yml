@@ -1,0 +1,44 @@
+name: Publish verified WLED zh-CN firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Successful zh-CN release build run ID"
+        required: true
+        type: string
+      sha256:
+        description: "SHA-256 of the verified complete ZIP (64 hexadecimal digits)"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: publish-zh-cn
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Verify artifacts and publish without overwriting a release
+    if: github.ref == 'refs/heads/zh-CN'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Read reviewed release tooling
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate the selected build, draft, verify and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_RUN: ${{ inputs.run_id }}
+          VERIFIED_SHA256: ${{ inputs.sha256 }}
+        run: python tools/publish-zh.py
