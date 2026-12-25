@@ -234,7 +234,7 @@ function onLoad()
 		loc = true;
 		locip = localStorage.getItem('locIp');
 		if (!locip) {
-			locip = prompt("File Mode. Please enter WLED IP!");
+			locip = prompt("请输入 WLED 设备 IP 地址");
 			localStorage.setItem('locIp', locip);
 		}
 	} else {
@@ -301,7 +301,7 @@ function onLoad()
 			if (cfg.comp.css) await loadSkinCSS('skinCss');
 			if (!ws) makeWS();
 		} catch(e) {
-			showToast("Init failed: " + e, true);
+			showToast("初始化失败，" + e, true);
 		}
 	})();
 	resetUtil();
@@ -377,7 +377,7 @@ function showToast(text, error = false)
 function showErrorToast()
 {
 	gId('connind').style.backgroundColor = "var(--c-r)";
-	showToast('Connection to light failed!', true);
+	showToast('无法连接灯具！', true);
 }
 
 function clearErrorToast(n=5000)
@@ -398,13 +398,9 @@ function getRuntimeStr(rt)
 	var days = Math.floor(t/86400);
 	var hrs = Math.floor((t - days*86400)/3600);
 	var mins = Math.floor((t - days*86400 - hrs*3600)/60);
-	var str = days ? (days + " " + (days == 1 ? "day" : "days") + ", ") : "";
-	str += (hrs || days) ? (hrs + " " + (hrs == 1 ? "hour" : "hours")) : "";
-	if (!days && hrs) str += ", ";
-	if (t > 59 && !days) str += mins + " min";
-	if (t < 3600 && t > 59) str += ", ";
-	if (t < 3600) str += (t - mins*60) + " sec";
-	return str;
+	if (days) return `${days} 天 ${hrs} 小时`;
+	if (hrs) return `${hrs} 小时 ${mins} 分`;
+	return (mins ? `${mins} 分 ` : "") + `${t % 60} 秒`;
 }
 
 function inforow(key, val, unit = "")
@@ -424,14 +420,14 @@ function checkUsed(i)
 {
 	var id = gId(`p${i}id`).value;
 	if (pJson[id] && (i == 0 || id != i))
-		gId(`p${i}warn`).innerHTML = `&#9888; Overwriting ${pName(id)}!`;
+		gId(`p${i}warn`).innerHTML = `&#9888; 将覆盖 ${pName(id)}！`;
 	else
-		gId(`p${i}warn`).innerHTML = id>250?"&#9888; ID must be 250 or less.":"";
+		gId(`p${i}warn`).innerHTML = id>250?"&#9888; 编号不能大于 250。":"";
 }
 
 function pName(i)
 {
-	var n = "Preset " + i;
+	var n = "预设 " + i;
 	if (pJson && pJson[i] && pJson[i].n) n = pJson[i].n;
 	return esc(n);
 }
@@ -465,7 +461,7 @@ function cpBck()
 	copyText.select();
 	copyText.setSelectionRange(0, 999999);
 	d.execCommand("copy");
-	showToast("Copied to clipboard!");
+	showToast("已复制到剪贴板！");
 }
 
 function presetError(empty)
@@ -478,18 +474,18 @@ function presetError(empty)
 
 	var cn = `<div class="pres c" style="padding:8px;margin-bottom:8px;${empty?'':'cursor:pointer;'}" ${empty?'':'onclick="loadPresets();"'}>`;
 	if (empty)
-		cn += `You have no presets yet!`;
+		cn += `还没有预设。点击下方的“＋预设”保存当前灯光。`;
 	else
-		cn += `Sorry, there was an issue loading your presets!`;
+		cn += `加载预设失败，点击此处重试。`;
 
 	if (hasBackup) {
 		cn += `<br><br>`;
 		if (empty)
-			cn += `However, there is backup preset data of a previous installation available.<br>(Saving a preset will hide this and overwrite the backup)`;
+			cn += `检测到之前安装时保留的预设备份。<br>保存新预设会覆盖此备份。`;
 		else
-			cn += `Here is a backup of the last known good state:`;
-		cn += `<textarea id="bck"></textarea><br><button class="btn" style="margin-top:12px;" onclick="cpBck()">Copy to clipboard</button>`;
-		cn += `<br><button type="button" class="btn" style="margin-top:12px;" onclick="restore(gId('bck').value)">Restore</button>`;
+			cn += `以下是最近一次可用的备份。`;
+		cn += `<textarea id="bck"></textarea><br><button class="btn" style="margin-top:12px;" onclick="cpBck()">复制到剪贴板</button>`;
+		cn += `<br><button type="button" class="btn" style="margin-top:12px;" onclick="restore(gId('bck').value)">恢复</button>`;
 	}
 	cn += `</div>`;
 	gId('pcont').innerHTML = cn;
@@ -593,7 +589,7 @@ function populateQL()
 	var cn = "";
 	if (pQL.length > 0) {
 		pQL.sort((a,b) => (a[0]>b[0]));
-		cn += `<p class="labels hd">Quick load</p>`;
+		cn += `<p class="labels hd">快捷调用</p>`;
 		for (var key of (pQL||[])) {
 			cn += `<button class="btn btn-xs psts" id="p${key[0]}qlb" title="${key[2]?key[2]:''}" onclick="setPreset(${key[0]});">${key[1]}</button>`;
 		}
@@ -650,8 +646,8 @@ function parseInfo(i) {
 	if (!name.match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f\u3131-\uD79D]/))
 		gId('namelabel').style.transform = "rotate(180deg)"; // rotate if no CJK characters
 	if (name === "Dinnerbone") d.documentElement.style.transform = "rotate(180deg)"; // Minecraft easter egg
-	if (i.live) name = "(Live) " + name;
-	if (loc)    name = "(L) " + name;
+	if (i.live) name = "（实时）" + name;
+	if (loc)    name = "（本地）" + name;
 	d.title      = name;
 	simplifiedUI = i.simplifiedui;
 	ledCount     = i.leds.count;
@@ -702,7 +698,7 @@ function populateInfo(i)
 {
 	var cn="";
 	var pwr = i.leds.pwr;
-	var pwru = "Not calculated";
+	var pwru = "未计算";
 	if (pwr > 1000) {pwr /= 1000; pwr = pwr.toFixed((pwr > 10) ? 0 : 1); pwru = pwr + " A";}
 	else if (pwr > 0) {pwr = 50 * Math.round(pwr/50); pwru = pwr + " mA";}
 	var urows="";
@@ -720,23 +716,23 @@ function populateInfo(i)
 	cn += `v${i.ver} <i>"${vcn}"</i>${i.release ? '<br>('+i.release+')' : ''}<br><br><table>
 ${urows}
 ${urows===""?'':'<tr><td colspan=2><hr style="height:1px;border-width:0;color:gray;background-color:gray"></td></tr>'}
-${i.opt&0x100?inforow("Debug","<button class=\"btn btn-xs\" onclick=\"requestJson({'debug':"+(i.opt&0x0080?"false":"true")+"});\"><i class=\"icons "+(i.opt&0x0080?"on":"off")+"\">&#xe08f;</i></button>"):''}
-${inforow("Build",i.vid)}
-${inforow("Signal strength",i.wifi.signal +"% ("+ i.wifi.rssi, " dBm)")}
-${inforow("Uptime",getRuntimeStr(i.uptime))}
-${inforow("Time",i.time)}
-${inforow("Free heap",(i.freeheap/1024).toFixed(1)," kB")}
-${i.psram?inforow("Free PSRAM",(i.psram/1024).toFixed(1)," kB"):""}
+${i.opt&0x100?inforow("调试","<button class=\"btn btn-xs\" onclick=\"requestJson({'debug':"+(i.opt&0x0080?"false":"true")+"});\"><i class=\"icons "+(i.opt&0x0080?"on":"off")+"\">&#xe08f;</i></button>"):''}
+${inforow("构建编号",i.vid)}
+${inforow("信号强度",i.wifi.signal +"% ("+ i.wifi.rssi, " dBm)")}
+${inforow("运行时间",getRuntimeStr(i.uptime))}
+${inforow("本地时间",i.time)}
+${inforow("可用堆内存",(i.freeheap/1024).toFixed(1)," kB")}
+${i.psram?inforow("可用外部内存",(i.psram/1024).toFixed(1)," kB"):""}
 <tr><td colspan=2><hr class="sml"></td></tr>
-${i.leds.count?inforow("Total LEDs",i.leds.count):""}
-${inforow("Estimated current",pwru)}
-${inforow("Average FPS",i.leds.fps)}
+${i.leds.count?inforow("灯珠总数",i.leds.count):""}
+${inforow("估算电流",pwru)}
+${inforow("平均帧率",i.leds.fps)}
 <tr><td colspan=2><hr class="sml"></td></tr>
-${inforow("MAC address",i.mac)}
-${inforow("CPU clock",i.clock," MHz")}
-${inforow("Flash size",i.flash," MB")}
-${inforow("Filesystem",i.fs.u + "/" + i.fs.t + " kB (" +Math.round(i.fs.u*100/i.fs.t) + "%)")}
-${inforow("Environment",i.arch + " " + i.core + ( i.lwip ? " (" + i.lwip + ")" : ""))}
+${inforow("MAC 地址",i.mac)}
+${inforow("处理器频率",i.clock," MHz")}
+${inforow("闪存容量",i.flash," MB")}
+${inforow("文件系统",i.fs.u + "/" + i.fs.t + " kB (" +Math.round(i.fs.u*100/i.fs.t) + "%)")}
+${inforow("运行环境",i.arch + " " + i.core + ( i.lwip ? " (" + i.lwip + ")" : ""))}
 ${i.repo?inforow("GitHub","<a href=\"https://github.com/"+i.repo+"\" target=\"_blank\" rel=\"noopener noreferrer\">" + i.repo + "</a>"):""}
 </table>`;
 	gId('kv').innerHTML = cn;
@@ -772,8 +768,8 @@ function populateSegments(s)
 		}
 
 		let segp = `<div id="segp${i}" class="sbs">`+
-						`<i class="icons slider-icon pwr ${inst.on ? "act":""}" id="seg${i}pwr" title="Power" onclick="setSegPwr(${i})">&#xe08f;</i>`+
-						`<div class="sliderwrap il" title="Opacity/Brightness">`+
+						`<i class="icons slider-icon pwr ${inst.on ? "act":""}" id="seg${i}pwr" title="电源" onclick="setSegPwr(${i})">&#xe08f;</i>`+
+						`<div class="sliderwrap il" title="不透明度与亮度">`+
 							`<input id="seg${i}bri" class="noslide" onchange="setSegBri(${i})" oninput="updateTrail(this)" max="255" min="1" type="range" value="${inst.bri}" />`+
 							`<div class="sliderdisplay"></div>`+
 						`</div>`+
@@ -783,48 +779,48 @@ function populateSegments(s)
 		let staY = inst.startY;
 		let stoY = inst.stopY;
 		let isMSeg = isM && staX<mw*mh; // 2D matrix segment
-		let rvXck = `<label class="check revchkl">Reverse ${isM?'':'direction'}<input type="checkbox" id="seg${i}rev" onchange="setRev(${i})" ${inst.rev?"checked":""}><span class="checkmark"></span></label>`;
-		let miXck = `<label class="check revchkl">Mirror<input type="checkbox" id="seg${i}mi" onchange="setMi(${i})" ${inst.mi?"checked":""}><span class="checkmark"></span></label>`;
+		let rvXck = `<label class="check revchkl">反向${isM?'':'运行'}<input type="checkbox" id="seg${i}rev" onchange="setRev(${i})" ${inst.rev?"checked":""}><span class="checkmark"></span></label>`;
+		let miXck = `<label class="check revchkl">镜像<input type="checkbox" id="seg${i}mi" onchange="setMi(${i})" ${inst.mi?"checked":""}><span class="checkmark"></span></label>`;
 		let rvYck = "", miYck ="";
 		let smpl = simplifiedUI ? 'hide' : '';
 		if (isMSeg) {
-			rvYck = `<label class="check revchkl">Reverse<input type="checkbox" id="seg${i}rY" onchange="setRevY(${i})" ${inst.rY?"checked":""}><span class="checkmark"></span></label>`;
-			miYck = `<label class="check revchkl">Mirror<input type="checkbox" id="seg${i}mY" onchange="setMiY(${i})" ${inst.mY?"checked":""}><span class="checkmark"></span></label>`;
+			rvYck = `<label class="check revchkl">反向<input type="checkbox" id="seg${i}rY" onchange="setRevY(${i})" ${inst.rY?"checked":""}><span class="checkmark"></span></label>`;
+			miYck = `<label class="check revchkl">镜像<input type="checkbox" id="seg${i}mY" onchange="setMiY(${i})" ${inst.mY?"checked":""}><span class="checkmark"></span></label>`;
 		}
-		let map2D = `<div id="seg${i}map2D" data-map="map2D" class="lbl-s hide">Expand 1D FX<br>`+
+		let map2D = `<div id="seg${i}map2D" data-map="map2D" class="lbl-s hide">一维灯效映射<br>`+
 						`<div class="sel-p"><select class="sel-p" id="seg${i}m12" onchange="setM12(${i})">`+
-							`<option value="0" ${inst.m12==0?' selected':''}>Pixels</option>`+
-							`<option value="1" ${inst.m12==1?' selected':''}>Bar</option>`+
-							`<option value="2" ${inst.m12==2?' selected':''}>Arc</option>`+
-							`<option value="3" ${inst.m12==3?' selected':''}>Corner</option>`+
-							`<option value="4" ${inst.m12==4?' selected':''}>Pinwheel</option>`+
+							`<option value="0" ${inst.m12==0?' selected':''}>像素</option>`+
+							`<option value="1" ${inst.m12==1?' selected':''}>条形</option>`+
+							`<option value="2" ${inst.m12==2?' selected':''}>弧形</option>`+
+							`<option value="3" ${inst.m12==3?' selected':''}>角落</option>`+
+							`<option value="4" ${inst.m12==4?' selected':''}>风车</option>`+
 						`</select></div>`+
 					`</div>`;
-		let blend = `<div class="lbl-l">Blend mode<br>`+
+		let blend = `<div class="lbl-l">混合模式<br>`+
 						`<div class="sel-p"><select class="sel-ple" id="seg${i}bm" onchange="setBm(${i})">`+
-							`<option value="0" ${inst.bm==0?' selected':''}>Top/Default</option>`+
-							`<option value="1" ${inst.bm==1?' selected':''}>Bottom/None</option>`+
-							`<option value="2" ${inst.bm==2?' selected':''}>Add</option>`+
-							`<option value="3" ${inst.bm==3?' selected':''}>Subtract</option>`+
-							`<option value="4" ${inst.bm==4?' selected':''}>Difference</option>`+
-							`<option value="5" ${inst.bm==5?' selected':''}>Average</option>`+
-							`<option value="6" ${inst.bm==6?' selected':''}>Multiply</option>`+
-							`<option value="7" ${inst.bm==7?' selected':''}>Divide</option>`+
-							`<option value="8" ${inst.bm==8?' selected':''}>Lighten</option>`+
-							`<option value="9" ${inst.bm==9?' selected':''}>Darken</option>`+
-							`<option value="10" ${inst.bm==10?' selected':''}>Screen</option>`+
-							`<option value="11" ${inst.bm==11?' selected':''}>Overlay</option>`+
-							`<option value="12" ${inst.bm==12?' selected':''}>Hard Light</option>`+
-							`<option value="13" ${inst.bm==13?' selected':''}>Soft Light</option>`+
-							`<option value="14" ${inst.bm==14?' selected':''}>Dodge</option>`+
-							`<option value="15" ${inst.bm==15?' selected':''}>Burn</option>`+
-							`<option value="16" ${inst.bm==16?' selected':''}>Stencil</option>`+
+							`<option value="0" ${inst.bm==0?' selected':''}>上层（默认）</option>`+
+							`<option value="1" ${inst.bm==1?' selected':''}>下层（无）</option>`+
+							`<option value="2" ${inst.bm==2?' selected':''}>相加</option>`+
+							`<option value="3" ${inst.bm==3?' selected':''}>相减</option>`+
+							`<option value="4" ${inst.bm==4?' selected':''}>差值</option>`+
+							`<option value="5" ${inst.bm==5?' selected':''}>平均</option>`+
+							`<option value="6" ${inst.bm==6?' selected':''}>正片叠底</option>`+
+							`<option value="7" ${inst.bm==7?' selected':''}>相除</option>`+
+							`<option value="8" ${inst.bm==8?' selected':''}>变亮</option>`+
+							`<option value="9" ${inst.bm==9?' selected':''}>变暗</option>`+
+							`<option value="10" ${inst.bm==10?' selected':''}>滤色</option>`+
+							`<option value="11" ${inst.bm==11?' selected':''}>叠加</option>`+
+							`<option value="12" ${inst.bm==12?' selected':''}>强光</option>`+
+							`<option value="13" ${inst.bm==13?' selected':''}>柔光</option>`+
+							`<option value="14" ${inst.bm==14?' selected':''}>颜色减淡</option>`+
+							`<option value="15" ${inst.bm==15?' selected':''}>颜色加深</option>`+
+							`<option value="16" ${inst.bm==16?' selected':''}>蒙版</option>`+
 						`</select></div>`+
 					`</div>`;
-		let sndSim = `<div data-snd="si" class="lbl-s hide">Sound sim<br>`+
+		let sndSim = `<div data-snd="si" class="lbl-s hide">模拟声音<br>`+
 						`<div class="sel-p"><select class="sel-p" id="seg${i}si" onchange="setSi(${i})">`+
-							`<option value="0" ${inst.si==0?' selected':''}>BeatSin</option>`+
-							`<option value="1" ${inst.si==1?' selected':''}>WeWillRockYou</option>`+
+							`<option value="0" ${inst.si==0?' selected':''}>正弦节拍</option>`+
+							`<option value="1" ${inst.si==1?' selected':''}>摇滚节拍</option>`+
 							`<option value="2" ${inst.si==2?' selected':''}>10/13</option>`+
 							`<option value="3" ${inst.si==3?' selected':''}>14/3</option>`+
 						`</select></div>`+
@@ -832,47 +828,47 @@ function populateSegments(s)
 		cn += `<div class="seg lstI ${i==s.mainseg && !simplifiedUI ? 'selected' : ''} ${exp ? "expanded":""}" id="seg${i}" data-set="${inst.set}">`+
 				`<label class="check schkl ${smpl}">`+
 					`<input type="checkbox" id="seg${i}sel" onchange="selSeg(${i})" ${inst.sel ? "checked":""}>`+
-					`<span class="checkmark" title="Select"></span>`+
+					`<span class="checkmark" title="选中"></span>`+
 				`</label>`+
 				`<div class="segname ${smpl}" onclick="selSegEx(${i})">`+
-					`<i class="icons e-icon frz" id="seg${i}frz" title="(un)Freeze" onclick="event.preventDefault();tglFreeze(${i});">&#x${inst.frz ? (li.live && li.liveseg==i?'e410':'e0e8') : 'e325'};</i>`+
-					(inst.n ? esc(inst.n) : "Segment "+i) +
+					`<i class="icons e-icon frz" id="seg${i}frz" title="冻结或继续" onclick="event.preventDefault();tglFreeze(${i});">&#x${inst.frz ? (li.live && li.liveseg==i?'e410':'e0e8') : 'e325'};</i>`+
+					(inst.n ? esc(inst.n) : "分段 "+i) +
 					`<div class="pop hide" onclick="event.preventDefault();event.stopPropagation();">`+
-						`<i class="icons g-icon" title="Set group" style="color:${cG};" onclick="this.nextElementSibling.classList.toggle('hide');">&#x278${String.fromCharCode(inst.set+"A".charCodeAt(0))};</i>`+
+						`<i class="icons g-icon" title="设置分组" style="color:${cG};" onclick="this.nextElementSibling.classList.toggle('hide');">&#x278${String.fromCharCode(inst.set+"A".charCodeAt(0))};</i>`+
 						`<div class="pop-c hide"><span style="color:var(--c-f);" onclick="setGrp(${i},0);">&#x278A;</span><span style="color:var(--c-r);" onclick="setGrp(${i},1);">&#x278B;</span><span style="color:var(--c-g);" onclick="setGrp(${i},2);">&#x278C;</span><span style="color:var(--c-l);" onclick="setGrp(${i},3);">&#x278D;</span></div>`+
 					`</div> `+
-					`<i class="icons edit-icon flr ${smpl}" id="seg${i}nedit" title="Edit" onclick="tglSegn(${i})">&#xe2c6;</i>`+
+					`<i class="icons edit-icon flr ${smpl}" id="seg${i}nedit" title="编辑" onclick="tglSegn(${i})">&#xe2c6;</i>`+
 				`</div>`+
 				`<i class="icons e-icon flr ${smpl}" id="sege${i}" onclick="expand(${i})">&#xe395;</i>`+
 				(cfg.comp.segpwr ? segp : '') +
 				`<div class="segin ${smpl}" id="seg${i}in">`+
-					`<input type="text" class="ptxt" id="seg${i}t" autocomplete="off" maxlength=${li.arch=="esp8266"?32:64} value="${inst.n?esc(inst.n):""}" placeholder="Enter name..."/>`+
+					`<input type="text" class="ptxt" id="seg${i}t" autocomplete="off" maxlength=${li.arch=="esp8266"?32:64} value="${inst.n?esc(inst.n):""}" placeholder="输入名称…"/>`+
 					`<table class="infot segt">`+
 					`<tr>`+
-						`<td>${isMSeg?'Start X':'Start LED'}</td>`+
-						`<td>${isMSeg?(cfg.comp.seglen?"Width":"Stop X"):(cfg.comp.seglen?"LED count":"Stop LED")}</td>`+
-						`<td>${isMSeg?'':'Offset'}</td>`+
+						`<td>${isMSeg?'起始 X':'起始灯珠'}</td>`+
+						`<td>${isMSeg?(cfg.comp.seglen?"宽度":"结束 X"):(cfg.comp.seglen?"灯珠数":"终止编号（不含）")}</td>`+
+						`<td>${isMSeg?'':'偏移'}</td>`+
 					`</tr>`+
 					`<tr>`+
 						`<td><input class="segn" id="seg${i}s" type="number" min="0" max="${(isMSeg?mw:ledCount)-1}" value="${staX}" oninput="updateLen(${i})" onkeydown="segEnter(${i})"></td>`+
 						`<td><input class="segn" id="seg${i}e" type="number" min="0" max="${(isMSeg?mw:ledCount)}" value="${stoX-(cfg.comp.seglen?staX:0)}" oninput="updateLen(${i})" onkeydown="segEnter(${i})"></td>`+
 						`<td ${isMSeg?'style="text-align:revert;"':''}>${isMSeg?miXck+'<br>'+rvXck:''}<input class="segn ${isMSeg?'hide':''}" id="seg${i}of" type="number" value="${inst.of}" oninput="updateLen(${i})"></td>`+
 					`</tr>`+
-					(isMSeg ? '<tr><td>Start Y</td><td>'+(cfg.comp.seglen?'Height':'Stop Y')+'</td><td></td></tr>'+
+					(isMSeg ? '<tr><td>起始 Y</td><td>'+(cfg.comp.seglen?'高度':'结束 Y')+'</td><td></td></tr>'+
 					'<tr>'+
 						'<td><input class="segn" id="seg'+i+'sY" type="number" min="0" max="'+(mh-1)+'" value="'+staY+'" oninput="updateLen('+i+')" onkeydown="segEnter('+i+')"></td>'+
 						'<td><input class="segn" id="seg'+i+'eY" type="number" min="0" max="'+mh+'" value="'+(stoY-(cfg.comp.seglen?staY:0))+'" oninput="updateLen('+i+')" onkeydown="segEnter('+i+')"></td>'+
 						'<td style="text-align:revert;">'+miYck+'<br>'+rvYck+'</td>'+
 					'</tr>' : '') +
 					`<tr>`+
-						`<td>Grouping</td>`+
-						`<td>Spacing</td>`+
+						`<td>每组灯数</td>`+
+						`<td>间隔灯数</td>`+
 						`<td></td>`+
 					`</tr>`+
 					`<tr>`+
 						`<td><input class="segn" id="seg${i}grp" type="number" min="1" max="255" value="${inst.grp}" oninput="updateLen(${i})" onkeydown="segEnter(${i})"></td>`+
 						`<td><input class="segn" id="seg${i}spc" type="number" min="0" max="255" value="${inst.spc}" oninput="updateLen(${i})" onkeydown="segEnter(${i})"></td>`+
-						`<td><button class="btn btn-xs" title="Update" onclick="setSeg(${i})"><i class="icons btn-icon" id="segc${i}">&#xe390;</i></button></td>`+
+						`<td><button class="btn btn-xs" title="应用" onclick="setSeg(${i})"><i class="icons btn-icon" id="segc${i}">&#xe390;</i></button></td>`+
 					`</tr>`+
 					`</table>`+
 					`<div class="h bp" id="seg${i}len"></div>`+
@@ -881,14 +877,14 @@ function populateSegments(s)
 					(isMSeg&&stoY-staY>1&&stoX-staX>1 ? map2D : '') +
 					(s.AudioReactive && s.AudioReactive.on ? "" : sndSim) +
 					`<label class="check revchkl" id="seg${i}lbtm">`+
-						(isMSeg?'Transpose':'Mirror effect') + (isMSeg ?
+						(isMSeg?'转置':'镜像灯效') + (isMSeg ?
 						'<input type="checkbox" id="seg'+i+'tp" onchange="setTp('+i+')" '+(inst.tp?"checked":"")+'>':
 						'<input type="checkbox" id="seg'+i+'mi" onchange="setMi('+i+')" '+(inst.mi?"checked":"")+'>') +
 						`<span class="checkmark"></span>`+
 					`</label>`+
 					`<div class="del">`+
-						`<button class="btn btn-xs" id="segr${i}" title="Repeat until end" onclick="rptSeg(${i})"><i class="icons btn-icon">&#xe22d;</i></button>`+
-						`<button class="btn btn-xs" id="segd${i}" title="Delete" onclick="delSeg(${i})"><i class="icons btn-icon">&#xe037;</i></button>`+
+						`<button class="btn btn-xs" id="segr${i}" title="重复到末端" onclick="rptSeg(${i})"><i class="icons btn-icon">&#xe22d;</i></button>`+
+						`<button class="btn btn-xs" id="segd${i}" title="删除" onclick="delSeg(${i})"><i class="icons btn-icon">&#xe037;</i></button>`+
 					`</div>`+
 				`</div>`+
 				(cfg.comp.segpwr ? '' : segp) +
@@ -916,8 +912,8 @@ function populateSegments(s)
 	gId('segutil2').style.display = (segCount > 1) ? "block":"none"; // rsbtn parent
 
 	if (Array.isArray(li.maps) && li.maps.length>1) {
-		let cont = `Ledmap:&nbsp;<select class="sel-sg" onchange="requestJson({'ledmap':parseInt(this.value)})">`;
-		for (const k of li.maps) cont += `<option ${s.ledmap===k.id?"selected":""} value="${k.id}">${k.id==0?'Default':(k.n?esc(k.n):'ledmap'+k.id+'.json')}</option>`;
+		let cont = `灯珠映射：<select class="sel-sg" onchange="requestJson({'ledmap':parseInt(this.value)})">`;
+		for (const k of li.maps) cont += `<option ${s.ledmap===k.id?"selected":""} value="${k.id}">${k.id==0?'默认':(k.n?esc(k.n):'ledmap'+k.id+'.json')}</option>`;
 		cont += "</select></div>";
 		gId("ledmap").innerHTML = cont;
 		gId("ledmap").classList.remove('hide');
@@ -948,7 +944,7 @@ function populateEffects()
 	for (let ef of effects) {
 		// add slider and color control to setFX (used by requestjson)
 		let id = ef.id;
-		let nm = ef.name+" ";
+		let nm = esc(zhLabel(zhNames, ef.name))+" ";
 		let fd = "";
 		if (ef.name.indexOf("RSVD") < 0) {
 			if (Array.isArray(fxdata) && fxdata.length>id) {
@@ -967,7 +963,7 @@ function populateEffects()
 					if (m.includes('f')) nm += "&#9835;"; // frequency effects
 				}
 			}
-			html += generateListItemHtml('fx',id,nm,'setFX','',fd);
+			html += generateListItemHtml('fx',id,nm,'setFX','',fd,ef.name);
 		}
 	}
 
@@ -985,9 +981,9 @@ function populatePalettes()
 		html += generateListItemHtml(
 			'palette',
 			pa[0],
-			pa[1],
+			esc(zhLabel(zhNames, pa[1])),
 			'setPalette',
-			`<div class="lstIprev" style="${genPalPrevCss(pa[0])}"></div>`
+			`<div class="lstIprev" style="${genPalPrevCss(pa[0])}"></div>`, '', pa[1]
 		);
 	}
 	gId('pallist').innerHTML=html;
@@ -1000,7 +996,7 @@ function populatePalettes()
 			div.outerHTML = generateListItemHtml(
 				'palette',
 				255-j,
-				li.umpalnames[j],
+				esc(li.umpalnames[j]),
 				'setPalette',
 				`<div class="lstIprev" style="${genPalPrevCss(255-j)}"></div>`
 			);
@@ -1017,7 +1013,7 @@ function populatePalettes()
 			div.outerHTML = generateListItemHtml(
 				'palette',
 				id,
-				'~ Custom '+j+' ~',
+				'~ 自定义 '+j+' ~',
 				'setPalette',
 				`<div class="lstIprev" style="${genPalPrevCss(id)}"></div>`
 			);
@@ -1081,10 +1077,10 @@ function genPalPrevCss(id)
 	return `background: linear-gradient(to right,${gradient.join()});`;
 }
 
-function generateListItemHtml(listName, id, name, clickAction, extraHtml = '', effectPar = '')
+function generateListItemHtml(listName, id, name, clickAction, extraHtml = '', effectPar = '', originalName = '')
 {
-	return `<div class="lstI${id==0?' sticky':''}" data-id="${id}" ${effectPar===''?'':'data-opt="'+effectPar+'" '}onClick="${clickAction}(${id})">`+
-		`<label title="(${id})" class="radio schkl" onclick="event.preventDefault()">`+ // (#1984)
+	return `<div class="lstI${id==0?' sticky':''}" data-id="${id}" data-original="${esc(originalName)}" ${effectPar===''?'':'data-opt="'+esc(effectPar)+'" '}onClick="${clickAction}(${id})">`+
+		`<label title="${esc(originalName)} (${id})" class="radio schkl" onclick="event.preventDefault()">`+ // (#1984)
 			`<input type="radio" value="${id}" name="${listName}">`+
 			`<span class="radiomark"></span>`+
 			`<div class="lstIcontent">`+
@@ -1139,10 +1135,10 @@ function populateNodes(i,n)
 			}
 		}
 	}
-	if (i.ndc < 0) cn += `Instance List is disabled.`;
-	else if (nnodes == 0) cn += `No other instances found.`;
+	if (i.ndc < 0) cn += `设备列表已禁用。`;
+	else if (nnodes == 0) cn += `未发现其他 WLED 设备。`;
 	cn += `<table>
-	${inforow("Current instance:",esc(i.name))}
+	${inforow("本机",esc(i.name))}
 	${urows}
 	</table>`;
 	gId('kn').innerHTML = cn;
@@ -1154,7 +1150,7 @@ function loadNodes()
 		method: 'get'
 	})
 	.then((res)=>{
-		if (!res.ok) showToast('Could not load Node list!', true);
+		if (!res.ok) showToast('无法加载设备列表！', true);
 		return res.json();
 	})
 	.then((json)=>{
@@ -1243,11 +1239,11 @@ function updateLen(s)
 			}
 		}
 	}
-	var out = "(delete)";
+	var out = "（将删除）";
 	if (len > 1) {
-		out = `${len} LEDs`;
+		out = `${len} 颗灯珠`;
 	} else if (len == 1) {
-		out = "1 LED";
+		out = "1 颗灯珠";
 	}
 
 	if (gId(`seg${s}grp`) != null)
@@ -1256,9 +1252,9 @@ function updateLen(s)
 		var spc = parseInt(gId(`seg${s}spc`).value);
 		if (grp == 0) grp = 1;
 		var virt = Math.ceil(len/(grp + spc));
-		if (!isNaN(virt) && (grp > 1 || spc > 0)) out += ` (${virt} virtual)`;
+		if (!isNaN(virt) && (grp > 1 || spc > 0)) out += `（${virt} 个虚拟像素）`;
 	}
-	if (isM && start >= mw*mh) out += " [strip]";
+	if (isM && start >= mw*mh) out += " [灯带]";
 
 	gId(`seg${s}len`).innerHTML = out;
 }
@@ -1344,7 +1340,7 @@ function updateSelectedPalette(s)
 	// Display selected palette name on button in simplified UI
 	let selectedName = selectedPalette.querySelector(".lstIname").innerText;
 	if (simplifiedUI) {
-		gId("palwbtn").innerText = "Palette: " + selectedName;
+		gId("palwbtn").innerText = "调色板：" + selectedName;
 	}
 
 	// in case of special palettes (* Colors...), force show color selectors (if hidden by effect data)
@@ -1391,9 +1387,9 @@ function updateSelectedFx()
 		var selectedName = selectedEffect.querySelector(".lstIname").innerText;
 
 		// Display selected effect name on button in simplified UI
-		let selectedNameOnlyAscii = selectedName.replace(/[^\x00-\x7F]/g, "");
+		let selectedLabel = selectedName.replace(/[🎨•⋮▦♪♫]/gu, "").trim();
 		if (simplifiedUI) {
-			gId("fxbtn").innerText = "Effect: " + selectedNameOnlyAscii;
+			gId("fxbtn").innerText = "灯效：" + selectedLabel;
 		}
 
 		// hide 2D mapping and/or sound simulation options
@@ -1409,8 +1405,8 @@ function updateSelectedFx()
 function displayRover(i,s)
 {
 	gId('rover').style.transform = (i.live && s.lor == 0 && i.liveseg<0) ? "translateY(0px)":"translateY(100%)";
-	var sour = i.lip ? i.lip:""; if (sour.length > 2) sour = " from " + sour;
-	gId('lv').innerHTML = `WLED is receiving live ${i.lm} data${sour}`;
+	const sour = i.lip ? `（来源 ${i.lip}）` : '';
+	gId('lv').textContent = `正在接收 ${i.lm} 实时灯光数据${sour}`;
 	gId('roverstar').style.display = (i.live && s.lor) ? "block":"none";
 }
 
@@ -1505,7 +1501,7 @@ function readState(s,command=false)
 		} else if (isEmpty(i) && seg.id == s.mainseg) i = seg; // assign mainseg if no segments are selected
 	}
 	if (isEmpty(i)) {
-		showToast('No segments!', true);
+		showToast('没有可用分段！', true);
 		updateUI();
 		return true;
 	} else if (i.id == s.mainseg) {
@@ -1540,34 +1536,34 @@ function readState(s,command=false)
 		var errstr = "";
 		switch (s.error) {
 			case  1:
-				errstr = "Denied!";
+				errstr = "访问被拒绝！";
 				break;
 			case  3:
-				errstr = "Buffer locked!";
+				errstr = "缓冲区已锁定！";
 				break;
 			case  7:
-				errstr = "No RAM for buffer!";
+				errstr = "缓冲区内存不足！";
 				break;
 			case  8:
-				errstr = "Effect RAM depleted!";
+				errstr = "灯效内存不足！";
 				break;
 			case  9:
-				errstr = "JSON parsing error!";
+				errstr = "JSON 解析错误！";
 				break;
 			case 10:
-				errstr = "Could not mount filesystem!";
+				errstr = "无法挂载文件系统！";
 				break;
 			case 11:
-				errstr = "Not enough space to save preset!";
+				errstr = "没有足够空间保存预设！";
 				break;
 			case 12:
-				errstr = "Preset not found.";
+				errstr = "未找到预设。";
 				break;
 			case 13:
-				errstr = "Missing ir.json.";
+				errstr = "缺少 ir.json。";
 				break;
 			case 19:
-				errstr = "A filesystem error has occured.";
+				errstr = "文件系统出错。";
 				break;
 // error code from WLEDMM - not supported yet
 //			case 33:
@@ -1586,19 +1582,19 @@ function readState(s,command=false)
 //				errstr = "no memory for LEDs buffer.";
 //		  break;
 			case 90:
-				errstr = "Unexpected Restart.";
+				errstr = "设备意外重启。";
 		  break;
 			case 91:
-				errstr = "Brownout Restart.";
+				errstr = "设备因电压过低而重启。";
 		  break;
 			case 100:
-				errstr = "Please reboot WLED to activate changed settings.";
+				errstr = "请重启 WLED 以应用设置。";
 		  break;
 			case 101:
-				errstr = "Please switch your device off and back on.";
+				errstr = "请断电后重新上电。";
 		  break;
 		}
-		showToast(((s.error<100) ? 'Error ': 'Note ') + s.error + ": " + errstr, true);  // show "please restart" as a note, all others as errors
+		showToast(((s.error<100) ? '错误 ': '提示 ') + s.error + ": " + errstr, true);  // show "please restart" as a note, all others as errors
 	}
 
 	selectedPal = i.pal;
@@ -1645,8 +1641,8 @@ function setEffectParameters(idx)
 		if ((!controlDefined && i<((idx<128)?2:nSliders)) || (slOnOff.length>i && slOnOff[i]!="")) {
 			if (slOnOff.length>i && slOnOff[i]!="!") text = slOnOff[i];
 			// restore overwritten default tooltips
-			if (i<2 && slOnOff[i]==="!") text = i==0 ? "Effect speed" : "Effect intensity";
-			slider.setAttribute("title", text);
+			if (i<2 && slOnOff[i]==="!") text = i==0 ? "灯效速度" : "灯效强度";
+			slider.setAttribute("title", zhLabel(zhParameters, text?.trim()));
 			slider.parentElement.classList.remove('hide');
 		} else
 			slider.parentElement.classList.add('hide');
@@ -1658,7 +1654,7 @@ function setEffectParameters(idx)
 			let text = check.getAttribute("title");
 			if (5+i<slOnOff.length && slOnOff[5+i]!=='') {
 				if (slOnOff.length>5+i && slOnOff[5+i]!="!") text = slOnOff[5+i];
-				check.setAttribute("title", text);
+				check.setAttribute("title", zhLabel(zhParameters, text));
 				check.classList.remove('hide');
 			} else
 				check.classList.add('hide');
@@ -1688,16 +1684,17 @@ function setEffectParameters(idx)
 			btn.classList.remove('hide');
 			btn.dataset.hide = 0;
 			if (coOnOff[i] != "!") {
-				var abbreviation = coOnOff[i].substr(0,2);
-				btn.innerHTML = abbreviation;
-				if (abbreviation != coOnOff[i]) {
-					cslLabel += sep + abbreviation + '=' + coOnOff[i];
+				const slotName = zhLabel(zhParameters, coOnOff[i].trim());
+				const abbreviation = slotName.slice(0,2);
+				btn.textContent = abbreviation;
+				if (abbreviation != slotName) {
+					cslLabel += sep + abbreviation + '=' + slotName;
 					sep = ', ';
 				}
 			}
-			else if (i==0) btn.innerHTML = "Fx";
-			else if (i==1) btn.innerHTML = "Bg";
-			else btn.innerHTML = "Cs";
+			else if (i==0) btn.textContent = "主色";
+			else if (i==1) btn.textContent = "背景";
+			else btn.textContent = "辅色";
 			if (!cslCnt || oCsel==i) selectSlot(i); // select 1st displayed slot or old one
 			cslCnt++;
 		} else if (!controlDefined) { // if no controls then all buttons should be shown for color 1..3
@@ -1712,7 +1709,7 @@ function setEffectParameters(idx)
 			btn.innerHTML = `${i+1}`; // name hidden buttons 1..3 for * palettes
 		}
 	});
-	gId("cslLabel").innerHTML = cslLabel;
+	gId("cslLabel").textContent = cslLabel;
 	if (cslLabel!=="") gId("cslLabel").classList.remove("hide");
 	else               gId("cslLabel").classList.add("hide");
 
@@ -1720,7 +1717,7 @@ function setEffectParameters(idx)
 	var palw = gId("palw"); // wrapper
 	var pall = gId("pall");	// label
 	var icon = '<i class="icons sel-icon" onclick="tglHex()">&#xe2b3;</i> ';
-	var text = 'Color palette';
+	var text = '调色板';
 	// if not controlDefined or palette has a value
 	if (hasRGB && ((!controlDefined) || (paOnOff.length>0 && paOnOff[0]!="" && isNaN(paOnOff[0])))) {
 		palw.style.display = "inline-block";
@@ -1730,17 +1727,17 @@ function setEffectParameters(idx)
 			var v = Math.max(0,Math.min(255,parseInt(paOnOff[0].substr(dPos+1))));
 			paOnOff[0] = paOnOff[0].substring(0,dPos);
 		}
-		if (paOnOff.length>0 && paOnOff[0] != "!") text = paOnOff[0];
+		if (paOnOff.length>0 && paOnOff[0] != "!") text = zhLabel(zhParameters, paOnOff[0]);
 	} else {
 		// disable palette list
-		text += ' not used';
+		text += '（此灯效不使用）';
 		palw.style.display = "none";
 		// Close palette dialog if not available
 		if (palw.lastElementChild.tagName == "DIALOG") {
 			palw.lastElementChild.close();
 		}
 	}
-	pall.innerHTML = icon + text;
+	pall.innerHTML = icon + esc(text);
 	// not all color selectors shown, hide palettes created from color selectors
 	// NOTE: this will disallow user to select "* Color ..." palettes which may be undesirable in some cases or for some users
 	//for (let e of (gId('pallist').querySelectorAll('.lstI')||[])) {
@@ -1794,7 +1791,7 @@ async function requestJson(command=null, retry=0) {
 			lastUpdate = new Date();
 			clearErrorToast(3000);
 			gId('connind').style.backgroundColor = "var(--c-g)";
-			if (!json) { showToast('Empty response', true); resolve(); return; }
+			if (!json) { showToast('设备没有返回数据', true); resolve(); return; }
 			if (json.success) {resolve(); return;}
 			if (json.info) {
 				parseInfo(json.info);
@@ -1837,9 +1834,9 @@ function toggleNl()
 	nlA = !nlA;
 	if (nlA)
 	{
-		showToast(`Timer active. Your light will turn ${nlTar > 0 ? "on":"off"} ${nlMode ? "over":"after"} ${nlDur} minutes.`);
+		showToast(`已开启定时，将在 ${nlDur} 分钟${nlMode ? "内逐渐":"后"}${nlTar > 0 ? "调到目标亮度":"关灯"}。`);
 	} else {
-		showToast('Timer deactivated.');
+		showToast('定时已取消。');
 	}
 	var obj = {"nl": {"on": nlA}};
 	requestJson(obj);
@@ -1848,8 +1845,8 @@ function toggleNl()
 function toggleSync()
 {
 	syncSend = !syncSend;
-	if (syncSend) showToast('Other lights in the network will now sync to this one.');
-	else showToast('This light and other lights in the network will no longer sync.');
+	if (syncSend) showToast('网络中的其他灯具将跟随本机同步。');
+	else showToast('已停止与其他灯具同步。');
 	var obj = {"udpn": {"send": syncSend}};
 	//if (syncTglRecv) obj.udpn.recv = syncSend;
 	requestJson(obj);
@@ -1916,25 +1913,25 @@ function makeSeg()
 	});
 	var cn = `<div class="seg lstI expanded">`+
 		`<div class="segin">`+
-			`<input class="ptxt show" type="text" id="seg${lu}t" autocomplete="off" maxlength=32 value="" placeholder="New segment ${lu}"/>`+
+			`<input class="ptxt show" type="text" id="seg${lu}t" autocomplete="off" maxlength=32 value="" placeholder="新分段 ${lu}"/>`+
 			`<table class="segt">`+
 				`<tr>`+
-					`<td width="38%">${isM?'Start X':'Start LED'}</td>`+
-					`<td width="38%">${isM?(cfg.comp.seglen?"Width":"Stop X"):(cfg.comp.seglen?"LED count":"Stop LED")}</td>`+
+					`<td width="38%">${isM?'起始 X':'起始灯珠'}</td>`+
+					`<td width="38%">${isM?(cfg.comp.seglen?"宽度":"结束 X"):(cfg.comp.seglen?"灯珠数":"终止编号（不含）")}</td>`+
 				`</tr>`+
 				`<tr>`+
 					`<td><input class="segn" id="seg${lu}s" type="number" min="0" max="${isM?mw-1:ledCount-1}" value="${ns}" oninput="updateLen(${lu})" onkeydown="segEnter(${lu})"></td>`+
 					`<td><input class="segn" id="seg${lu}e" type="number" min="0" max="${ct}" value="${ct}" oninput="updateLen(${lu})" onkeydown="segEnter(${lu})"></td>`+
 					`<td><button class="btn btn-xs" onclick="setSeg(${lu});"><i class="icons bth-icon" id="segc${lu}">&#xe390;</i></button></td>`+
 				`</tr>`+
-				`<tr id="mkSYH" class="${isM?"":"hide"}"><td>Start Y</td><td>${cfg.comp.seglen?'Height':'Stop Y'}</td></tr>`+
+				`<tr id="mkSYH" class="${isM?"":"hide"}"><td>起始 Y</td><td>${cfg.comp.seglen?'高度':'结束 Y'}</td></tr>`+
 				`<tr id="mkSYD" class="${isM?"":"hide"}">`+
 					`<td><input class="segn" id="seg${lu}sY" type="number" min="0" max="${mh-1}" value="0" oninput="updateLen(${lu})" onkeydown="segEnter(${lu})"></td>`+
 					`<td><input class="segn" id="seg${lu}eY" type="number" min="0" max="${mh}" value="${isM?mh:1}" oninput="updateLen(${lu})" onkeydown="segEnter(${lu})"></td>`+
 				`</tr>`+
 			`</table>`+
-			`<div class="h" id="seg${lu}len">${ledCount - ns} LEDs</div>`+
-			`<div class="c"><button class="btn btn-p" onclick="resetUtil()">Cancel</button></div>`+
+			`<div class="h" id="seg${lu}len">${ledCount - ns} 颗灯珠</div>`+
+			`<div class="c"><button class="btn btn-p" onclick="resetUtil()">取消</button></div>`+
 		`</div>`+
 	`</div>`;
 	gId('segutil').innerHTML = cn;
@@ -1943,10 +1940,10 @@ function makeSeg()
 function resetUtil(off=false)
 {
 	gId('segutil').innerHTML = `<div class="seg btn btn-s${off?' off':''}" style="padding:0;margin-bottom:12px;">`
-	+ '<label class="check schkl"><input type="checkbox" id="selall" onchange="selSegAll(this)"><span class="checkmark" title="Select all"></span></label>'
-	+ `<div class="segname" ${off?'':'onclick="makeSeg()"'}><i class="icons btn-icon">&#xe18a;</i>Add segment</div>`
+	+ '<label class="check schkl"><input type="checkbox" id="selall" onchange="selSegAll(this)"><span class="checkmark" title="全选"></span></label>'
+	+ `<div class="segname" ${off?'':'onclick="makeSeg()"'}><i class="icons btn-icon">&#xe18a;</i>添加分段</div>`
 	+ '<div class="pop hide" onclick="event.stopPropagation();">'
-	+ `<i class="icons g-icon" title="Select group" onclick="this.nextElementSibling.classList.toggle('hide');">&#xE34B;</i>`
+	+ `<i class="icons g-icon" title="选择分组" onclick="this.nextElementSibling.classList.toggle('hide');">&#xE34B;</i>`
 	+ '<div class="pop-c hide"><span style="color:var(--c-f);" onclick="selGrp(0);">&#x278A;</span><span style="color:var(--c-r);" onclick="selGrp(1);">&#x278B;</span><span style="color:var(--c-g);" onclick="selGrp(2);">&#x278C;</span><span style="color:var(--c-l);" onclick="selGrp(3);">&#x278D;</span></div>'
 	+ '</div></div>';
 	gId('selall').checked = true;
@@ -1962,7 +1959,7 @@ function makePlSel(p, el)
 	var plSelContent = "";
 	delete pJson["0"];	// remove filler preset
 	Object.entries(pJson).sort(cmpP).forEach((a)=>{
-		var n = a[1].n ? esc(a[1].n) : "Preset " + a[0];
+		var n = a[1].n ? esc(a[1].n) : "预设 " + a[0];
 		if (isPlaylist(a[1])) n += ' &#9654;'; // mark playlist
 		if (cfg.comp.idsort) n = a[0] + ' ' + n;
 		// skip endless playlists and itself
@@ -1975,7 +1972,7 @@ function refreshPlE(p)
 {
 	var plEDiv = gId(`ple${p}`);
 	if (!plEDiv) return;
-	var content = "<div class=\"first c\">Playlist entries</div>";
+	var content = "<div class=\"first c\">播放列表条目</div>";
 	plJson[p].ps.forEach((e,i)=>{content += makePlEntry(p,i);});
 
 	content += `<div class="hrz"></div>`;
@@ -2077,73 +2074,73 @@ function makeP(i,pl)
 		const rep = plJson[i].repeat ? plJson[i].repeat : 0;
 		const man = plJson[i].dur == 0;
 		content =
-`<div id="ple${i}" style="margin-top:10px;"></div><label class="check revchkl">Shuffle
+`<div id="ple${i}" style="margin-top:10px;"></div><label class="check revchkl">随机播放
 	<input type="checkbox" id="pl${i}rtgl" onchange="plR(${i})" ${plJson[i].r||rep<0?"checked":""}>
 	<span class="checkmark"></span>
 </label>
-<label class="check revchkl">Manual advance
+<label class="check revchkl">手动切换
 	<input type="checkbox" id="pl${i}manual" onchange="plM(${i})" ${man?"checked":""}>
 	<span class="checkmark"></span>
 </label>
-<label class="check revchkl">Repeat indefinitely
+<label class="check revchkl">无限循环
 	<input type="checkbox" id="pl${i}rptgl" onchange="plR(${i})" ${rep>0?"":"checked"}>
 	<span class="checkmark"></span>
 </label>
 <div id="pl${i}o1" style="display:${rep>0?"block":"none"}">
-<div class="c">Repeat <input type="number" id="pl${i}rp" oninput="plR(${i})" max=127 min=0 value=${rep>0?rep:1}> times</div>
-<div class="sel">End preset:<br>
+<div class="c">重复 <input type="number" id="pl${i}rp" oninput="plR(${i})" max=127 min=0 value=${rep>0?rep:1}> 次</div>
+<div class="sel">结束后应用：<br>
 <div class="sel-p"><select class="sel-ple" id="pl${i}selEnd" onchange="plR(${i})" data-val=${plJson[i].end?plJson[i].end:0}>
-<option value="0">None</option>
-<option value="255" ${plJson[i].end && plJson[i].end==255?"selected":""}>Restore preset</option>
+<option value="0">无</option>
+<option value="255" ${plJson[i].end && plJson[i].end==255?"selected":""}>恢复之前的预设</option>
 ${makePlSel(i, plJson[i].end?plJson[i].end:0)}
 </select></div></div>
 </div>
-<div class="c"><button class="btn btn-p" onclick="testPl(${i}, this)"><i class='icons btn-icon'>&#xe139;</i>Test</button></div>`;
+<div class="c"><button class="btn btn-p" onclick="testPl(${i}, this)"><i class='icons btn-icon'>&#xe139;</i>测试</button></div>`;
 	} else {
 		content =
 `<label class="check revchkl">
-	<span class="lstIname">Include brightness</span>
+	<span class="lstIname">包含亮度</span>
 	<input type="checkbox" id="p${i}ibtgl" checked>
 	<span class="checkmark"></span>
 </label>
 <label class="check revchkl">
-	<span class="lstIname">Save segment bounds</span>
+	<span class="lstIname">保存分段范围</span>
 	<input type="checkbox" id="p${i}sbtgl" checked>
 	<span class="checkmark"></span>
 </label>
 <label class="check revchkl">
-	<span class="lstIname">Checked segments only</span>
+	<span class="lstIname">仅选中的分段</span>
 	<input type="checkbox" id="p${i}sbchk">
 	<span class="checkmark"></span>
 </label>`;
 		if (Array.isArray(lastinfo.maps) && lastinfo.maps.length>1) {
-			content += `<div class="lbl-l">Ledmap:&nbsp;<div class="sel-p"><select class="sel-p" id="p${i}lmp"><option value="">Unchanged</option>`;
-			for (const k of lastinfo.maps) content += `<option value="${k.id}"${(i>0 && pJson[i].ledmap==k.id)?" selected":""}>${k.id==0?'Default':(k.n?esc(k.n):'ledmap'+k.id+'.json')}</option>`;
+			content += `<div class="lbl-l">灯珠映射：<div class="sel-p"><select class="sel-p" id="p${i}lmp"><option value="">不变</option>`;
+			for (const k of lastinfo.maps) content += `<option value="${k.id}"${(i>0 && pJson[i].ledmap==k.id)?" selected":""}>${k.id==0?'默认':(k.n?esc(k.n):'ledmap'+k.id+'.json')}</option>`;
 			content += "</select></div></div>";
 		}
 	}
 
-	return `<input type="text" class="ptxt ${i==0?'show':''}" id="p${i}txt" autocomplete="off" maxlength=32 value="${(i>0)?pName(i):""}" placeholder="Enter name..."/>
-<div class="c">Quick load label: <input type="text" class="stxt" maxlength=2 value="${qlName(i)}" id="p${i}ql" autocomplete="off"/></div>
-<div class="h">(leave empty for no Quick load button)</div>
+	return `<input type="text" class="ptxt ${i==0?'show':''}" id="p${i}txt" autocomplete="off" maxlength=32 value="${(i>0)?pName(i):""}" placeholder="输入名称…"/>
+<div class="c">快捷标签： <input type="text" class="stxt" maxlength=2 value="${qlName(i)}" id="p${i}ql" autocomplete="off"/></div>
+<div class="h">（留空则不显示快捷按钮）</div>
 <div ${pl&&i==0?"style='display:none'":""}>
 <label class="check revchkl">
-	<span class="lstIname">${pl?"Show playlist editor":(i>0)?"Overwrite with state":"Use current state"}</span>
+	<span class="lstIname">${pl?"显示播放列表编辑器":(i>0)?"用当前状态覆盖":"使用当前状态"}</span>
 	<input type="checkbox" id="p${i}cstgl" onchange="tglCs(${i})" ${(i==0||pl)?"checked":""}>
 	<span class="checkmark"></span>
 </label>
 </div>
-<div class="po2" id="p${i}o2">API command<br><textarea class="apitxt" id="p${i}api"></textarea></div>
+<div class="po2" id="p${i}o2">API 命令<br><textarea class="apitxt" id="p${i}api"></textarea></div>
 <div class="po1" id="p${i}o1">${content}</div>
 <label class="check revchkl">
-	<span class="lstIname">Apply at boot</span>
+	<span class="lstIname">开机时应用</span>
 	<input type="checkbox" id="p${i}bps" ${i>0&&i==bps?"checked":""}>
 	<span class="checkmark"></span>
 </label>
-<div class="c m6">Save to ID <input id="p${i}id" type="number" oninput="checkUsed(${i})" max=250 min=1 value=${(i>0)?i:getLowestUnusedP()}></div>
+<div class="c m6">保存到编号 <input id="p${i}id" type="number" oninput="checkUsed(${i})" max=250 min=1 value=${(i>0)?i:getLowestUnusedP()}></div>
 <div class="c">
-	<button class="btn btn-p" onclick="saveP(${i},${pl})"><i class="icons btn-icon">&#xe390;</i>Save</button>
-	${(i>0)?'<button class="btn btn-p" id="p'+i+'del" onclick="delP('+i+')"><i class="icons btn-icon">&#xe037;</i>Delete':'<button class="btn btn-p" onclick="resetPUtil()">Cancel'}</button>
+	<button class="btn btn-p" onclick="saveP(${i},${pl})"><i class="icons btn-icon">&#xe390;</i>保存</button>
+	${(i>0)?'<button class="btn btn-p" id="p'+i+'del" onclick="delP('+i+')"><i class="icons btn-icon">&#xe037;</i>删除':'<button class="btn btn-p" onclick="resetPUtil()">取消'}</button>
 </div>
 <div class="pwarn ${(i>0)?"bp":""} c" id="p${i}warn"></div>
 ${(i>0)? ('<div class="h">ID ' +i+ '</div>'):""}`;
@@ -2157,7 +2154,7 @@ function makePUtil()
 	p.innerHTML = `<div class="presin expanded">${makeP(0)}</div>`;
 	let pTx = gId('p0txt');
 	pTx.focus();
-	pTx.value = eJson.find((o)=>{return o.id==selectedFx}).name;
+	pTx.value = zhLabel(zhNames, eJson.find((o)=>{return o.id==selectedFx}).name);
 	pTx.select();
 	p.scrollIntoView({
 		behavior: 'smooth',
@@ -2181,13 +2178,13 @@ function makePlEntry(p,i)
 		<td class="c"><button class="btn btn-pl-add" onclick="addPl(${p},${i})"><i class="icons btn-icon">&#xe18a;</i></button></td>
 	</tr>
 	<tr>
-		<td class="c">Duration <i style="font-size:70%;">(0=inf.)</i></td>
-		<td class="c">Transition</td>
+		<td class="c">时长 <i style="font-size:70%;">（0 为无限）</i></td>
+		<td class="c">过渡</td>
 		<td class="c">#${i+1}</td>
 	</tr>
 	<tr>
-		<td class="c" width="40%"><input class="segn" type="number" style="width:7ch" placeholder="Duration" max=4294967 min=0.0 step=0.1 oninput="pleDur(${p},${i},this)" value="${plJson[p].dur[i]/10.0}" id="pl${p}du${i}" ${man?"readonly":""}>s</td>
-		<td class="c" width="40%"><input class="segn" type="number" style="width:4ch" placeholder="Transition" max=65.5 min=0.0 step=0.1 oninput="pleTr(${p},${i},this)" onfocus="pleTr(${p},${i},this)" value="${plJson[p].transition[i]/10.0}" id="pl${p}tr${i}">s</td>
+		<td class="c" width="40%"><input class="segn" type="number" style="width:7ch" placeholder="时长" max=4294967 min=0.0 step=0.1 oninput="pleDur(${p},${i},this)" value="${plJson[p].dur[i]/10.0}" id="pl${p}du${i}" ${man?"readonly":""}>秒</td>
+		<td class="c" width="40%"><input class="segn" type="number" style="width:4ch" placeholder="过渡" max=65.5 min=0.0 step=0.1 oninput="pleTr(${p},${i},this)" onfocus="pleTr(${p},${i},this)" value="${plJson[p].transition[i]/10.0}" id="pl${p}tr${i}">秒</td>
 		<td class="c"><button class="btn btn-pl-del" onclick="delPl(${p},${i})"><i class="icons btn-icon">&#xe037;</i></button></div></td>
 	</tr>
 	</table>
@@ -2197,7 +2194,7 @@ function makePlEntry(p,i)
 function makePlUtil()
 {
 	if (pNum < 2) {
-		showToast("You need at least 2 presets to make a playlist!"); //return;
+		showToast("请先创建至少两个预设，再创建播放列表。"); //return;
 	}
 	let p = gId('putil');
 	p.classList.remove('staybot');
@@ -2218,8 +2215,8 @@ function resetPUtil()
 	let p = gId('putil');
 	p.classList.add('staybot');
 	p.classList.remove('pres');
-	p.innerHTML = `<button class="btn btn-s" onclick="makePUtil()" style="float:left;"><i class="icons btn-icon">&#xe18a;</i>Preset</button>`
-	+ `<button class="btn btn-s" onclick="makePlUtil()" style="float:right;"><i class="icons btn-icon">&#xe18a;</i>Playlist</button>`;
+	p.innerHTML = `<button class="btn btn-s" onclick="makePUtil()" style="float:left;"><i class="icons btn-icon">&#xe18a;</i>预设</button>`
+	+ `<button class="btn btn-s" onclick="makePlUtil()" style="float:right;"><i class="icons btn-icon">&#xe18a;</i>播放列表</button>`;
 }
 
 function tglCs(i)
@@ -2339,7 +2336,7 @@ function setSeg(s)
 function delSeg(s)
 {
 	if (segCount < 2) {
-		showToast("You need to have multiple segments to delete one!");
+		showToast("至少需保留一个分段。");
 		return;
 	}
 	segCount--;
@@ -2526,7 +2523,7 @@ function setPreset(i)
 		delete obj.n;  // no need for name
 	}
 	if (isPlaylist(i)) obj.on = true; // force on
-	showToast("Loading preset " + pName(i) +" (" + i + ")");
+	showToast("正在加载预设 " + pName(i) +" (" + i + ")");
 	requestJson(obj);
 }
 
@@ -2534,9 +2531,9 @@ function saveP(i,pl)
 {
 	pI = parseInt(gId(`p${i}id`).value);
 	if (!pI || pI < 1) pI = (i>0) ? i : getLowestUnusedP();
-	if (pI > 250) {alert("Preset ID must be 250 or less."); return;}
+	if (pI > 250) {alert("预设编号不能大于 250。"); return;}
 	pN = gId(`p${i}txt`).value;
-	if (pN == "") pN = (pl?"Playlist ":"Preset ") + pI;
+	if (pN == "") pN = (pl?"播放列表 ":"预设 ") + pI;
 	var obj = {};
 	if (!gId(`p${i}cstgl`).checked) {
 		var raw = gId(`p${i}api`).value;
@@ -2545,13 +2542,13 @@ function saveP(i,pl)
 		} catch (e) {
 			obj.win = raw;
 			if (raw.length < 2) {
-				gId(`p${i}warn`).innerHTML = "&#9888; Please enter your API command first";
+				gId(`p${i}warn`).innerHTML = "&#9888; 请先输入 API 命令";
 				return;
 			} else if (raw.indexOf('{') > -1) {
-				gId(`p${i}warn`).innerHTML = "&#9888; Syntax error in custom JSON API command";
+				gId(`p${i}warn`).innerHTML = "&#9888; 自定义 JSON API 命令语法错误";
 				return;
 			} else if (raw.indexOf("Please") == 0) {
-				gId(`p${i}warn`).innerHTML = "&#9888; Please refresh the page before modifying this preset";
+				gId(`p${i}warn`).innerHTML = "&#9888; 修改此预设前请刷新页面";
 				return;
 			}
 		}
@@ -2580,7 +2577,7 @@ function saveP(i,pl)
 	var pQN = gId(`p${i}ql`).value;
 	if (pQN.length > 0) obj.ql = pQN;
 
-	showToast("Saving " + esc(pN) +" (" + pI + ")");
+	showToast("正在保存 " + esc(pN) +" (" + pI + ")");
 	requestJson(obj);
 	if (obj.o) {
 		pJson[pI] = Object.assign({}, obj); // copy, requestJson() still needs the unmodified object for retries
@@ -2834,7 +2831,7 @@ function cnfReset()
 	if (!cnfr) {
 		var bt = gId('resetbtn');
 		bt.style.color = "var(--c-r)";
-		bt.innerHTML = "Confirm Reboot";
+		bt.innerHTML = "确认重启";
 		cnfr = true; return;
 	}
 	window.location.href = getURL("/reset");
@@ -2846,12 +2843,12 @@ function rSegs()
 	var bt = gId('rsbtn');
 	if (!cnfrS) {
 		bt.style.color = "var(--c-r)";
-		bt.innerHTML = "Confirm reset";
+		bt.innerHTML = "确认重置";
 		cnfrS = true; return;
 	}
 	cnfrS = false;
 	bt.style.color = "var(--c-f)";
-	bt.innerHTML = "Reset segments";
+	bt.innerHTML = "重置分段";
 	requestJson({"rSeg": true}); // send reset segment request, calls makeAutoSegments() in firmware
 }
 
@@ -2942,7 +2939,7 @@ function search(field, listId = null) {
 	const listItems = gId(listId).querySelectorAll('.lstI');
 	listItems.forEach((listItem, i) => {
 		if (listId !== 'pcont' && i === 0) return;
-		const listItemName = listItem.querySelector('.lstIname').innerText.toUpperCase();
+		const listItemName = (listItem.querySelector('.lstIname').innerText + ' ' + (listItem.dataset.original || '')).toUpperCase();
 		const searchIndex = listItemName.indexOf(field.value.toUpperCase());
 		if (searchIndex < 0) {
 			listItem.dataset.searchIndex = Number.MAX_SAFE_INTEGER;
@@ -3305,8 +3302,8 @@ function simplifyUI() {
 	gId("Colors").insertBefore(gId("pql"), gId("pall"));
 
 	// Create dropdown for palette list
-	createDropdown("palw", "Change palette");
-	createDropdown("fx", "Change effect", [gId("fxFind"), gId("fxlist")]);
+	createDropdown("palw", "更换调色板");
+	createDropdown("fx", "切换灯效", [gId("fxFind"), gId("fxlist")]);
 
 	// Hide palette label
 	gId("pall").style.display = "none";
@@ -3409,31 +3406,31 @@ function showVersionUpgradePrompt(info, oldVersion, newVersion) {
 
 	// Build contextual message based on install vs upgrade
 	const title = isInstall
-		? '🎉 Thank you for installing WLED!'
-		: '🎉 WLED Upgrade Detected!';
+		? '🎉 感谢安装 WLED！'
+		: '🎉 WLED 已更新！';
 
 	const description = isInstall
-		? `You are now running WLED <strong style="text-wrap: nowrap">${newVersion}</strong>.`
-		: `Your WLED has been upgraded from <strong style="text-wrap: nowrap">${esc(oldVersion)}</strong> to <strong style="text-wrap: nowrap">${newVersion}</strong>.`;
+		? `当前运行 WLED <strong style="text-wrap: nowrap">${newVersion}</strong>。`
+		: `WLED 已从 <strong style="text-wrap: nowrap">${esc(oldVersion)}</strong> 更新到 <strong style="text-wrap: nowrap">${newVersion}</strong>。`;
 
-	const question = 'Help make WLED better by sharing hardware details like chip type and LED count? This helps us understand how WLED is used and prioritize features — we never collect personal data or your activities.'
+	const question = '是否向 WLED 项目分享芯片型号、灯珠数量等硬件信息？这些数据有助于了解设备使用情况，安排后续功能的开发顺序。WLED 项目说明不会收集个人信息或活动记录。'
 
 	dialog.innerHTML = `
 		<h2 style="margin-top:0;color:var(--c-f);">${title}</h2>
 		<p style="color:var(--c-f);">${description}</p>
 		<p style="color:var(--c-f);">${question}</p>
 		<p style="color:var(--c-f);font-size:0.9em;">
-			<a href="https://kno.wled.ge/about/privacy-policy/" target="_blank" style="color:var(--c-6);">Learn more about what data is collected and why</a>
+			<a href="https://kno.wled.ge/about/privacy-policy/" target="_blank" style="color:var(--c-6);">了解收集的数据及其用途</a>
 		</p>
 		<div style="margin-top:15px;margin-bottom:15px;">
 			<label style="display:flex;align-items:center;gap:8px;color:var(--c-f);cursor:pointer;">
 				<input type="checkbox" id="versionSaveChoice" style="cursor:pointer;">
-				<span>Save my choice for future updates</span>
+				<span>以后的更新也使用此选择</span>
 			</label>
 		</div>
 		<div style="margin-top:20px;display:flex;flex-wrap:wrap;gap:8px;">
-			<button id="versionReportYes" class="btn">Report update</button>
-			<button id="versionReportNo" class="btn">Skip reporting</button>
+			<button id="versionReportYes" class="btn">分享更新信息</button>
+			<button id="versionReportNo" class="btn">跳过</button>
 		</div>
 	`;
 
@@ -3454,7 +3451,7 @@ function showVersionUpgradePrompt(info, oldVersion, newVersion) {
 		if (saveChoice) {
 			// Save "never ask" preference
 			updateVersionInfo(newVersion, true, false);
-			showToast('You will not be asked again.');
+			showToast('以后将不再询问。');
 		} else {
 			// Save current version to prevent re-prompting until version changes
 			updateVersionInfo(newVersion, false, false);
@@ -3463,7 +3460,7 @@ function showVersionUpgradePrompt(info, oldVersion, newVersion) {
 }
 
 function reportUpgradeEvent(info, oldVersion, alwaysReport) {
-	showToast('Reporting upgrade...');
+	showToast('正在分享更新信息…');
 	const IR_TYPES = {
 		0: null,           // not configured — omit field entirely
 		1: "24-key",       // white 24-key remote
@@ -3560,19 +3557,19 @@ function reportUpgradeEvent(info, oldVersion, alwaysReport) {
 		.then(res => {
 			if (res.ok) {
 				if (alwaysReport) {
-					showToast('Thank you! Future upgrades will be reported automatically.');
+					showToast('感谢分享！此后的更新信息将自动发送。');
 				} else {
-					showToast('Thank you for reporting!');
+					showToast('感谢分享！');
 				}
 				updateVersionInfo(info.ver, false, !!alwaysReport);
 			} else {
-				showToast('Report failed. Please try again later.', true);
+				showToast('发送失败，请稍后再试。', true);
 				// Do NOT update version info on failure - user will be prompted again
 			}
 		})
 		.catch(e => {
 			console.log('Failed to report upgrade', e);
-			showToast('Report failed', true);
+			showToast('发送失败', true);
 			updateVersionInfo(info.ver, false, !!alwaysReport);
 		});
 }

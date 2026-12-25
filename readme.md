@@ -1,3 +1,55 @@
+# WLED 简体中文版
+
+这是基于 [WLED v16.1.0](https://github.com/wled/WLED/releases/tag/v16.1.0) 的非官方中文固件。用手机或电脑打开控制器的 IP 地址，即可使用中文界面。控制器直接提供网页，无需安装翻译插件。
+
+[下载中文固件](https://github.com/xws4512/WLED-ZH-CN/releases) · [手动构建全部型号](https://github.com/xws4512/WLED-ZH-CN/actions/workflows/zh-cn.yml) · [官方文档](https://kno.wled.ge/)
+
+## 选对固件
+
+先在 WLED 的“信息”和“更新固件”页查看芯片、固件型号与闪存容量。文件名中版本号后面的部分应与自己的硬件匹配。下表覆盖官方 16.1.0 的 29 个编译目标。请结合开发板厂商的说明确认闪存模式、PSRAM 和接线。
+
+| 控制器 | 文件名后缀（省略 .bin） | 数量 |
+| --- | --- | ---: |
+| 经典 ESP32 | `ESP32`、`ESP32_Ethernet`、`ESP32_WROVER`、`ESP32_DEBUG` | 4 |
+| ESP32-C3 | `ESP32-C3`、`ESP32-C3-QIO` | 2 |
+| ESP32-S2 | `ESP32-S2` | 1 |
+| ESP32-S3 | `ESP32-S3_4M_qspi`、`ESP32-S3_8MB_none`、`ESP32-S3_8MB_qspi`、`ESP32-S3_8MB_opi`、`ESP32-S3_16MB_opi`、`ESP32-S3_WROOM-2` | 6 |
+| 专用 HUB75 矩阵板 | `ESP32_HUB75`、`ESP32_HUB75_forum_pinout`、`ESP32-S3_16MB_opi_HUB75`、`ESP32-S3_HD-WF2`、`ESP32-S3_Adafruit_Matrixportal`、`ESP32-S3_Waveshare_HUB75` | 6 |
+| ESP8266，通常为 4 MB | `ESP8266`、`ESP8266_160`、`ESP8266_compat` | 3 |
+| ESP8266，2 MB | `ESP02`、`ESP02_160`、`ESP02_compat`、`ESP02_min` | 4 |
+| ESP8266，1 MB | `ESP01`、`ESP01_160`、`ESP01_compat`，不支持 OTA | 3 |
+
+`_160` 表示 160 MHz，`_compat` 为兼容构建，`_min` 精简了部分功能，`_DEBUG` 用于调试。带 `.bin.gz` 的 4 个文件是 ESP02 同一固件的压缩形式。只在明确支持时使用。编译通过并不代表每种硬件都经过实机测试。
+
+## 升级与恢复
+
+1. 在“设置 → 安全与更新”中下载配置和预设，另行备份自定义文件。密码不包含在标准配置备份中。留好当前版本同型号的固件和 USB 数据线。
+2. 选择正确的应用固件，对照 `SHA256SUMS.txt` 核验下载。在 Windows PowerShell 中可以使用 `Get-FileHash -Algorithm SHA256 文件名.bin`。
+3. 已运行支持 OTA 的 WLED 时，从设备本地地址打开“更新固件 → 手动上传”。保留固件校验，更新期间保持供电。首次 USB 安装请参考[官方刷写指南](https://kno.wled.ge/basics/install-binary/)。这里的应用固件不包含完整启动分区。
+4. 重启后刷新页面，核对 LED 数量、引脚、颜色顺序、限流、预设和实时同步。更新设备时若仍看到旧页面，可先强制刷新，并检查文件系统中是否存在自定义网页。
+5. 如需回退，先尝试支持该功能的“回退更新”，或刷回同型号的原版本并按需恢复配置和预设。经典 ESP32 从 0.15.x 跨版本升级可能受旧引导程序影响，参见[官方讨论](https://github.com/wled/WLED/issues/5542)。无法启动时可能需要 USB 恢复。
+
+## 汉化与构建
+
+- 中文分支为 `zh-CN`，`main` 保留上游代码作对照。改动集中在 `wled00/data/` 和设备响应页面的提示文字。控制器自带的文件编辑器和图像工具也含中文。第三方扩展、硬件型号及部分底层诊断可能仍显示原文。
+- 灯效与调色板显示名、参数标签集中在 `wled00/data/zh-cn.js`。支持中英文搜索。保留 JSON 接口、灯效和调色板编号、用户自定义名称以及设置字段。此项目汉化的是设备网页，矩阵滚动显示中文仍取决于设备所装字体。
+- GitHub Actions 在中文分支仅手动触发。运行 **WLED zh-CN · 29 targets** 可获得各型号文件和带 SHA-256 清单的合集。工作流仅申请读取源码的权限。原项目其他工作流保存在 `.github/upstream-workflows/`。
+- 本地使用 Node.js 20 以上版本和 Python 3.12，在独立虚拟环境中执行以下命令。可将 `esp32dev` 换成 [发布清单](.github/platformio_release.ini.template) 中的环境名。
+
+```sh
+python -m pip install -r requirements.txt
+npm ci
+npm run build
+npm test
+pio run -e esp32dev
+```
+
+固件输出到 `build_output/release/`。发布合集在文件名中增加 `-zh.1` 标识。固件内部保留上游版本号以保持兼容。
+
+本分支于 2026-12-26 对 WLED 16.1.0 进行了简体中文本地化，并添加了翻译覆盖测试及手动编译流程。改动由 AI 辅助完成。原项目版权归 Christian Schwinne 和 WLED 贡献者所有，遵循 [EUPL 1.2 或更高版本](LICENSE)。下方保留上游说明及原作者链接。
+
+---
+
 <p align="center">
   <a href="https://kno.wled.ge"><img src="https://s.wled.me/logo.svg" alt="WLED"></a><br>
   <a href="https://github.com/wled-dev/WLED/releases"><img src="https://img.shields.io/github/release/wled-dev/WLED.svg?style=flat-square"></a>

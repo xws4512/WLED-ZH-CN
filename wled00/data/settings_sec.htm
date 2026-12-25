@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 	<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
 	<meta charset="utf-8">
-	<title>Security & Update Setup</title>
+	<title>安全与更新设置</title>
 	<style>html{visibility:hidden;background:#111}</style> <!-- dark canvas, hide unstyled content until loadResources() unhides -->
 	<script>
 		// load common.js with retry on error
@@ -43,53 +43,53 @@
 <form id="form_s" name="Sf" method="post">
 	<div class="toprow">
 	<div class="helpB"><button type="button" onclick="H('features/settings/#security-settings')">?</button></div>
-	<button type="button" onclick="B()">Back</button><button type="submit">Save</button><hr>
+	<button type="button" onclick="B()">返回</button><button type="submit">保存</button><hr>
 	</div>
-		<h2>Security & Update Setup</h2>
+		<h2>安全与更新设置</h2>
 	<div class="sec">
-		Settings PIN: <input type="password" id="PIN" name="PIN" size="4" maxlength="4" minlength="4" onkeydown="checkNum(this)" pattern="[0-9]*" inputmode="numeric" title="Please enter a 4 digit number"><br>
-		<div class="warn">&#9888; Unencrypted transmission. Be prudent when selecting PIN, do NOT use your banking, door, SIM, etc. pin!</div><br>
-		Lock wireless (OTA) software update: <input type="checkbox" name="NO"><br>
-		Passphrase: <input type="password" name="OP" maxlength="32"><br>
-		To enable OTA, for security reasons you need to also enter the correct password!<br>
-		The password should be changed when OTA is enabled.<br>
-		<b>Disable OTA when not in use, otherwise an attacker can reflash device software!</b><br>
-		<i>Settings on this page are only changeable if OTA lock is disabled!</i><br>
-		Deny access to WiFi settings if locked: <input type="checkbox" name="OW"><br><br>
-		Factory reset: <input type="checkbox" name="RS"><br>
-		All settings and presets will be erased.<br><br>
-		<div class="warn">&#9888; Unencrypted transmission. An attacker on the same network can intercept form data!</div>
+		设置 PIN 码： <input type="password" id="PIN" name="PIN" size="4" maxlength="4" minlength="4" onkeydown="checkNum(this)" pattern="[0-9]*" inputmode="numeric" title="请输入 4 位数字"><br>
+		<div class="warn">⚠ PIN 码以明文传输。请勿使用银行卡、门锁或 SIM 卡等重要密码！</div><br>
+		锁定无线固件更新（OTA）： <input type="checkbox" name="NO"><br>
+		更新密码： <input type="password" name="OP" maxlength="32"><br>
+		启用 OTA 更新时，需要输入正确的密码。<br>
+		启用 OTA 后请更改密码。<br>
+		<b>不用 OTA 时请将其关闭，否则他人可能重刷设备固件！</b><br>
+		<i>解除 OTA 锁定后才能修改本页设置。</i><br>
+		锁定时禁止访问 Wi-Fi 设置： <input type="checkbox" name="OW"><br><br>
+		恢复出厂设置： <input type="checkbox" name="RS"><br>
+		所有设置和预设都将被清除。<br><br>
+		<div class="warn">⚠ 本页数据以明文传输，同一网络中的人可能截获表单内容！</div>
 	</div>
 	<div class="sec" id="OTA">
-		<h3>Software Update</h3>
-		<button type="button" onclick="U()">Update WLED</button><br>
-		<div id="aOTA">Enable ArduinoOTA: <input type="checkbox" name="AO"></div>
-		Only allow update from same network/WiFi: <input type="checkbox" name="SU"><br>
-		<i class="warn">&#9888; If you are using multiple VLANs (i.e. IoT or guest network) either set PIN or disable this option.<br>
-			Disabling this option will make your device less secure.</i><br></span>
+		<h3>固件更新</h3>
+		<button type="button" onclick="U()">更新固件</button><br>
+		<div id="aOTA">启用 ArduinoOTA： <input type="checkbox" name="AO"></div>
+		仅允许来自同一网络或 Wi-Fi 的更新： <input type="checkbox" name="SU"><br>
+		<i class="warn">⚠ 使用多个 VLAN（如物联网或访客网络）时，请设置 PIN 码或关闭此选项。<br>
+			关闭此选项会降低设备安全性。</i><br></span>
 	</div>
 	<div class="sec" id="backup">
-		<h3>Backup & Restore</h3>
-		<div class="warn">&#9888; Restoring presets/configuration will OVERWRITE your current presets/configuration.<br>
-		Incorrect upload or configuration may require a factory reset or re-flashing of your ESP.<br>
-		For security reasons, passwords are not backed up.</div>
-		<a class="btn lnk" id="bckcfg" href="/presets.json" download="presets">Backup presets</a><br>
-		<div>Restore presets<br><input type="file" name="data" accept=".json"> <button type="button" onclick="uploadFile(d.Sf.data,'/presets.json');">Upload</button><br></div><br>
-		<a class="btn lnk" id="bckpresets" href="/cfg.json" download="cfg">Backup configuration</a><br>
-		<div>Restore configuration<br><input type="file" name="data2" accept=".json"> <button type="button" onclick="uploadFile(d.Sf.data2,'/cfg.json');">Upload</button><br></div>
+		<h3>备份与恢复</h3>
+		<div class="warn">⚠ 恢复操作将覆盖当前的预设或配置。<br>
+		上传错误的文件或配置可能导致设备需要恢复出厂设置或重新刷写。<br>
+		出于安全考虑，备份中不包含密码。</div>
+		<a class="btn lnk" id="bckcfg" href="/presets.json" download="presets">备份预设</a><br>
+		<div>恢复预设<br><input type="file" name="data" accept=".json"> <button type="button" onclick="uploadFile(d.Sf.data,'/presets.json');">上传</button><br></div><br>
+		<a class="btn lnk" id="bckpresets" href="/cfg.json" download="cfg">备份配置</a><br>
+		<div>恢复配置<br><input type="file" name="data2" accept=".json"> <button type="button" onclick="uploadFile(d.Sf.data2,'/cfg.json');">上传</button><br></div>
 	</div>
 	<div class="sec">
-		<h3>About</h3>
-		<a href="https://github.com/wled-dev/WLED/" target="_blank">WLED</a>&#32;version ##VERSION##<!-- Autoreplaced from package.json --><br><br>
-		<a href="https://kno.wled.ge/about/contributors/" target="_blank">Contributors, dependencies and special thanks</a><br>
-		A huge thank you to everyone who helped create WLED!<br><br>
+		<h3>关于</h3>
+		<a href="https://github.com/wled-dev/WLED/" target="_blank">WLED</a>&#32;版本 ##VERSION##<!-- Autoreplaced from package.json --><br><br>
+		<a href="https://kno.wled.ge/about/contributors/" target="_blank">贡献者、依赖项目与特别鸣谢</a><br>
+		感谢每一位为 WLED 做出贡献的人！<br><br>
 		(c) 2016-2026 Christian Schwinne and individual WLED contributors<br>
-		A project by the <a href="https://openhomefoundation.org" target="_blank">Open Home Foundation</a><br>
-		<i>Licensed under the <a href="https://github.com/wled-dev/WLED/blob/main/LICENSE" target="_blank">EUPL v1.2 license</a></i><br><br>
-		Installed version: <span class="sip">WLED ##VERSION##</span>
+		项目所属机构 <a href="https://openhomefoundation.org" target="_blank">Open Home Foundation</a><br>
+		<i>使用许可 <a href="https://github.com/wled-dev/WLED/blob/main/LICENSE" target="_blank">EUPL v1.2 许可证</a></i><br><br>
+		当前版本： <span class="sip">WLED ##VERSION##</span>
 	</div>
 		<div id="toast"></div>
-		<button type="button" onclick="B()">Back</button><button type="submit">Save</button>
+		<button type="button" onclick="B()">返回</button><button type="submit">保存</button>
 	</form>
 </body>
 </html>

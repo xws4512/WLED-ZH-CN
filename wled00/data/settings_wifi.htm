@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
 	<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
-	<title>WiFi Settings</title>
+	<title>Wi-Fi 设置</title>
 	<style>html{visibility:hidden;background:#111}</style> <!-- dark canvas, hide unstyled content until loadResources() unhides -->
 	<script>
 		// load common.js with retry on error
@@ -20,7 +20,7 @@
 		function N() {
 			const button = gId("scan");
 			button.disabled = true;
-			button.textContent = "Scanning...";
+			button.textContent = "正在扫描…";
 
 			fetch(getURL("/json/net")).then((response) => {
 				return response.json();
@@ -81,7 +81,7 @@
 						const option = cE("option");
 
 						option.setAttribute("value", "!Cs");
-						option.textContent = "Other network...";
+						option.textContent = "其他网络…";
 						select.appendChild(option);
 
 						if (input.value === "" || input.value === "Your_Network" || found) input.replaceWith(select);
@@ -90,7 +90,7 @@
 				}
 
 				button.disabled = false;
-				button.textContent = "Scan";
+				button.textContent = "扫描";
 			});
 		}
 		// replace WiFi select with custom SSID input field again
@@ -119,26 +119,26 @@
 			if (i >= maxNetworks) return;
 			var encryptionTypeField = "";
 			if (type >=0 && type < 2) {
-				encryptionTypeField = `WiFi encryption type:<br>
+				encryptionTypeField = `Wi-Fi 加密方式：<br>
 <select id="ET${i}" name="ET${i}" onchange="E(${i})">
-<option value="0"${(type==0) ? ' selected':''}>None/WPA/WPA2</option>
-<option value="1"${(type==1) ? ' selected':''}>WPA/WPA2-Enterprise</option>
+<option value="0"${(type==0) ? ' selected':''}>开放或 WPA/WPA2</option>
+<option value="1"${(type==1) ? ' selected':''}>WPA/WPA2 企业版</option>
 </select><br>
 <div id="IDS${i}" style="${(type==0) ? 'display:none;':''}">
-Anonymous identity:<br><input type="text" id="EA${i}" name="EA${i}" maxlength="64" value="${esc(anon)}"><br>
-Identity:<br><input type="text" id="EI${i}" name="EI${i}" maxlength="64" value="${esc(ident)}"><br>
+匿名身份：<br><input type="text" id="EA${i}" name="EA${i}" maxlength="64" value="${esc(anon)}"><br>
+身份：<br><input type="text" id="EI${i}" name="EI${i}" maxlength="64" value="${esc(ident)}"><br>
 </div>`;
 			}
 			var b = `<div id="net${i}"><hr class="sml">
-Network name (SSID${i==0?", empty to not connect":""}):<br><input type="text" id="CS${i}" name="CS${i}" maxlength="32" value="${esc(ssid)}" ${i>0?"required":""}><br>
+网络名称 (SSID${i==0?"，留空则不连接":""}):<br><input type="text" id="CS${i}" name="CS${i}" maxlength="32" value="${esc(ssid)}" ${i>0?"required":""}><br>
 ${encryptionTypeField}
-Network password:<br><input type="password" name="PW${i}" maxlength="64" value="${pass}"><br>
-BSSID (optional):<br><input type="text" id="BS${i}" name="BS${i}" maxlength="12" value="${bssid}"><br>
-Static IP (leave at 0.0.0.0 for DHCP)${i==0?"<br>Also used by Ethernet":""}:<br>
+网络密码：<br><input type="password" name="PW${i}" maxlength="64" value="${pass}"><br>
+BSSID（选填）：<br><input type="text" id="BS${i}" name="BS${i}" maxlength="12" value="${bssid}"><br>
+静态 IP（填 0.0.0.0 时使用 DHCP）${i==0?"<br>也用于以太网":""}:<br>
 <input name="IP${i}0" type="number" class="s" min="0" max="255" value="${ip&0xFF}" required>.<input name="IP${i}1" type="number" class="s" min="0" max="255" value="${(ip>>8)&0xFF}" required>.<input name="IP${i}2" type="number" class="s" min="0" max="255" value="${(ip>>16)&0xFF}" required>.<input name="IP${i}3" type="number" class="s" min="0" max="255" value="${(ip>>24)&0xFF}" required><br>
-Static gateway:<br>
+静态网关：<br>
 <input name="GW${i}0" type="number" class="s" min="0" max="255" value="${gw&0xFF}" required>.<input name="GW${i}1" type="number" class="s" min="0" max="255" value="${(gw>>8)&0xFF}" required>.<input name="GW${i}2" type="number" class="s" min="0" max="255" value="${(gw>>16)&0xFF}" required>.<input name="GW${i}3" type="number" class="s" min="0" max="255" value="${(gw>>24)&0xFF}" required><br>
-Static subnet mask:<br>
+静态子网掩码：<br>
 <input name="SN${i}0" type="number" class="s" min="0" max="255" value="${sn&0xFF}" required>.<input name="SN${i}1" type="number" class="s" min="0" max="255" value="${(sn>>8)&0xFF}" required>.<input name="SN${i}2" type="number" class="s" min="0" max="255" value="${(sn>>16)&0xFF}" required>.<input name="SN${i}3" type="number" class="s" min="0" max="255" value="${(sn>>24)&0xFF}" required></div>`;
 			gId("wifi_entries").insertAdjacentHTML("beforeend", b);
 			btnWiFi(i+1);
@@ -209,12 +209,12 @@ Static subnet mask:<br>
 <form id="form_s" name="Sf" method="post">
 	<div class="toprow">
 	<div class="helpB"><button type="button" onclick="H('features/settings/#wifi-settings')">?</button></div>
-	<button type="button" onclick="B()">Back</button><button type="submit">Save & Connect</button><hr>
+	<button type="button" onclick="B()">返回</button><button type="submit">保存并连接</button><hr>
 	</div>
-	<h2>WiFi & Network Settings</h2>
+	<h2>Wi-Fi 与网络设置</h2>
 	<div class="sec">
-		<h3>Wireless network</h3>
-		<button type="button" id="scan" onclick="N()">Scan</button><br>
+		<h3>无线网络</h3>
+		<button type="button" id="scan" onclick="N()">扫描</button><br>
 		<div id="wifi">
 			<div id="wifi_entries"></div>
 			<hr class="sml">
@@ -223,11 +223,11 @@ Static subnet mask:<br>
 		</div>
 	</div>
 	<div class="sec" id="ethd">
-		<h3>Ethernet Type</h3>
+		<h3>以太网类型</h3>
 		<select name="ETH">
-			<option value="0">None</option>
+			<option value="0">无</option>
 			<option value="6">IoTorero/ESP32Deux/RGB2Go</option>
-			<option value="9">ABC! WLED V43 & compatible</option>
+			<option value="9">ABC! WLED V43 及兼容型号</option>
 			<option value="2">ESP32-POE</option>
 			<option value="11">ESP32-POE-WROVER</option>
 			<option value="7">KIT-VE</option>
@@ -246,37 +246,37 @@ Static subnet mask:<br>
 		</select><br><br>
 	</div>
 	<div class="sec">
-		<h3>DNS & mDNS</h3>
-		DNS server address:<br>
+		<h3>DNS 与 mDNS</h3>
+		DNS 服务器地址：<br>
 		<input name="D0" type="number" class="s" min="0" max="255" required>.<input name="D1" type="number" class="s" min="0" max="255" required>.<input name="D2" type="number" class="s" min="0" max="255" required>.<input name="D3" type="number" class="s" min="0" max="255" required><br>
 		<br>
-		mDNS address (leave empty for no mDNS):<br>
+		mDNS 地址（留空禁用）：<br>
 		http:// <input type="text" name="CM" maxlength="32"> .local<br>
-		Client IP: <span class="sip"> Not connected </span> <br>
+		本机 IP： <span class="sip"> 未连接 </span> <br>
 	</div>
 	<div class="sec">
-		<h3>Configure Access Point</h3>
-		AP SSID (leave empty for no AP):<br> <input type="text" name="AS" maxlength="32"><br>
-		Hide AP name: <input type="checkbox" name="AH"><br>
-		AP password (leave empty for open):<br> <input type="password" name="AP" maxlength="63" pattern="(.{8,63})|()" title="Empty or min. 8 characters"><br>
-		Access Point WiFi channel: <input name="AC" type="number" class="xs" min="1" max="13" required><br>
-		AP opens:
+		<h3>配置设备热点</h3>
+		热点名称（留空禁用）：<br> <input type="text" name="AS" maxlength="32"><br>
+		隐藏热点名称： <input type="checkbox" name="AH"><br>
+		热点密码（留空则无需密码）：<br> <input type="password" name="AP" maxlength="63" pattern="(.{8,63})|()" title="留空或至少输入 8 个字符"><br>
+		热点 Wi-Fi 信道： <input name="AC" type="number" class="xs" min="1" max="13" required><br>
+		开启热点的条件：
 		<select name="AB">
-			<option value="0">No connection after boot</option>
-			<option value="1">Disconnected</option>
-			<option value="2">Always</option>
-			<option value="3">Never (not recommended)</option>
-			<option value="4">Temporary (no connection after boot)</option>
+			<option value="0">开机后未能连接</option>
+			<option value="1">连接断开时</option>
+			<option value="2">始终开启</option>
+			<option value="3">始终关闭（不建议）</option>
+			<option value="4">开机后未连接时临时开启</option>
 		</select><br>
-		AP IP: <span class="sip"> Not active </span><br>
+		热点 IP： <span class="sip"> 未启用 </span><br>
 	</div>
 	<div class="sec">
-		<h3>WiFi Power</h3>
-		Force 802.11g mode (ESP8266 only): <input type="checkbox" name="FG"><br>
-		Disable WiFi sleep: <input type="checkbox" name="WS"><br>
-		<i>Disabling WiFi sleep increases power consumption<br>
-		but can help with connectivity issues and sync.</i><br><br>
-		<div id="tx">Max. TX power: <select name="TX">
+		<h3>Wi-Fi 功耗</h3>
+		强制使用 802.11g（仅限 ESP8266）： <input type="checkbox" name="FG"><br>
+		禁用 Wi-Fi 休眠： <input type="checkbox" name="WS"><br>
+		<i>禁用 Wi-Fi 休眠会增加功耗，<br>
+		但可能改善连接和同步。</i><br><br>
+		<div id="tx">最大发射功率： <select name="TX">
 			<option value="78">19.5 dBm</option>
 			<option value="76">19 dBm</option>
 			<option value="74">18.5 dBm</option>
@@ -289,29 +289,29 @@ Static subnet mask:<br>
 			<option value="20">5 dBm</option>
 			<option value="8">2 dBm</option>
 		</select><br>
-		<i class="warn">WARNING: Modifying TX power may render device unreachable.</i>
+		<i class="warn">警告，修改发射功率可能导致设备无法连接。</i>
 		</div>
 	</div>
 	<div class="sec">
-		<h3>ESP-NOW Wireless</h3>
+		<h3>ESP-NOW 无线连接</h3>
 		<div id="NoESPNOW" class="hide">
-			<i class="warn">This firmware build does not include ESP-NOW support.<br></i>
+			<i class="warn">此固件不支持 ESP-NOW。<br></i>
 		</div>
 		<div id="ESPNOW">
-			Enable ESP-NOW: <input type="checkbox" name="RE" onchange="tE()"><br>
-			<i>Listen for events over ESP-NOW<br>
-			Keep disabled if not using a remote or ESP-NOW sync, increases power consumption.<br></i>
+			启用 ESP-NOW： <input type="checkbox" name="RE" onchange="tE()"><br>
+			<i>监听 ESP-NOW 事件<br>
+			启用后会增加功耗。未使用遥控器或 ESP-NOW 同步时请关闭。<br></i>
 			<div id="rlc">
-				Last device seen: <span class="rlid" id="ld">None</span>
+				最近发现的设备： <span class="rlid" id="ld">无</span>
 				<button type="button" class="sml" id="+" onclick="aR('RM'+rC,gId('ld').textContent)">+</button><br>
-				Linked MACs (10 max):<br>
+				已关联的 MAC 地址（最多 10 个）：<br>
 				<div id="rml">
 				</div>
 			</div>
 		</div>
 	</div>
 	<hr>
-	<button type="button" onclick="B()">Back</button><button type="submit">Save & Connect</button>
+	<button type="button" onclick="B()">返回</button><button type="submit">保存并连接</button>
 </form>
 </body>
 </html>

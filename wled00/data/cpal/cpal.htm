@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
+	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
-	<title>WLED Palette Editor</title>
+	<title>WLED 调色板编辑器</title>
 	<!--* <link rel="stylesheet" href="style.css">
 	<script src="common.js"></script>
 	<script src="iro.js"></script>
@@ -10,7 +11,7 @@
 </head>
 <body>
 	<div class="ctr">
-		<header><h1>WLED Palette Editor</h1></header>
+		<header><h1>WLED 调色板编辑器</h1></header>
 
 		<div id="pickerWrap">
 			<div id="picker"></div>
@@ -23,13 +24,13 @@
 
 		<div class="bar">
 				<div class="bar">
-						<button id="btnNew" class="sml">Generate</button>
-						<button id="btnDist" class="sml">Distribute</button>
+						<button id="btnNew" class="sml">生成</button>
+						<button id="btnDist" class="sml">均匀分布</button>
 				</div>
 				<div class="bar">
-						<button id="btnCopy" class="sml">Copy</button>
-						<button id="btnPaste" class="sml">Paste</button>
-						<button id="btnDel" class="sml">Delete</button>
+						<button id="btnCopy" class="sml">复制</button>
+						<button id="btnPaste" class="sml">粘贴</button>
+						<button id="btnDel" class="sml">删除</button>
 				</div>
 		</div>
 
@@ -39,26 +40,26 @@
 
 		<label>
 			<input type="checkbox" id="chkPreview">
-			<span>preview on selected segments</span>
+			<span>在选中的分段上预览</span>
 		</label>
 
 		<div class="tbl" id="empty"></div>
 
 		<section>
-			<span id="memWarn">Warning: Adding many custom palettes might cause stability issues, create <a href="/settings/sec#backup">backups</a></span>
+			<span id="memWarn">自定义调色板过多可能影响稳定性，请先 <a href="/settings/sec#backup">备份</a></span>
 			<div class="tbl"><div id="custom" class="lst"></div></div>
 		</section>
 
 		<section><div id="allCats" class="cats"></div></section>
 
 		<div>
-			<button id="btnFetchExt" class="btn">Download more palettes</button>
+			<button id="btnFetchExt" class="btn">下载更多调色板</button>
 		</div>
 		<div style="margin-bottom: 24px;">
-			  <button class="btn" onclick="window.location.href = getURL('/');">Back to the controls</button>
+			  <button class="btn" onclick="window.location.href = getURL('/');">返回控制界面</button>
 		</div>
 
-		<div style="font-size:12px;color:#666;">by @dedehai</div>
+		<div style="font-size:12px;color:#666;">作者 @dedehai</div>
 	</div>
 
 	<script>
@@ -430,7 +431,7 @@
 			prow.className = 'prow';
 			pv.className = 'prv';
 			pv.style.background = css;
-			pv.title = 'Click to load';
+			pv.title = '点击加载';
 			pv.onclick = () => loadArr(arr);
 			pvw.append(nam, pv);
 			prow.appendChild(pvw);
@@ -453,12 +454,12 @@
 				const sv = cE('button');
 				sv.className = 'sml';
 				sv.innerHTML = '&#8678;'; // alternative arrows: '&#8617;'  '&#8592;'
-				sv.title = 'Save to slot ' + i;
+				sv.title = '保存到位置 ' + i;
 				sv.onclick = () => upload(i);
 
 				const rm = cE('button');
 				rm.className = 'sml';
-				rm.title = 'Delete palette';
+				rm.title = '删除调色板';
 				rm.innerHTML = '&#10006;';
 				rm.onclick = () => { 
 					requestJson({rmcpal:i}); // send remove command
@@ -466,7 +467,7 @@
 					localStorage.removeItem('wledPalx'); // invalidate main UI cache
 				};
 
-				const name = isEmpty(p.palette) ? 'Empty slot' : 'Custom' + i;
+				const name = isEmpty(p.palette) ? '空位' : '自定义' + i;
 				const css = isEmpty(p.palette) ? '#666' : cssArr(p.palette);
 				const item = mkPalItem(name, null, css, p.palette, sv, rm);
 				const prv = item.querySelector('.prv');
@@ -494,7 +495,7 @@
 			if (!h) return;
 			h.innerHTML = '';
 			const cats = [
-				{k:'wled', lbl:'WLED Palettes', items:spal},
+				{k:'wled', lbl:'WLED 调色板', items:spal},
 				{k:'colorful', lbl:'Colorful', items:extGrp.colorful||[]},
 				{k:'thematic', lbl:'Thematic', items:extGrp.thematic||[]},
 				{k:'pastel', lbl:'Pastel', items:extGrp.pastel||[]},
@@ -595,7 +596,7 @@
 					bldCat(grpExt(data));
 					gId('btnFetchExt').style.display = 'none';
 				})
-				.catch(() => { alert('Download failed'); });
+				.catch(() => { alert('下载失败'); });
 		}
 
 		// connect to WebSocket, use parent WS or open new

@@ -635,7 +635,7 @@ void handleSettingsSet(AsyncWebServerRequest *request, byte subPage)
     if (request->hasArg("RS")) //complete factory reset
     {
       WLED_FS.format();
-      serveMessage(request, 200, "All Settings erased.", "Connect to WLED-AP to setup again",255);
+      serveMessage(request, 200, "所有设置已清除。", "请连接 WLED-AP 重新配置。",255);
       doReboot = true; // may reboot immediately on dual-core system (race condition) which is desireable in this case
     }
 
@@ -665,7 +665,7 @@ void handleSettingsSet(AsyncWebServerRequest *request, byte subPage)
     // If OTA is locked and password is incorrect AND user tried to change OTA settings, return error immediately
     // This must be checked BEFORE any other operations to avoid partial saves
     if (otaLock && !pwdCorrect && otaSettingsChanged) {
-      serveMessage(request, 401, "Error", "Password incorrect", 254);
+      serveMessage(request, 401, "错误", "密码不正确", 254);
       return;
     }
 

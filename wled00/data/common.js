@@ -114,7 +114,7 @@ function loadJS(FILE_URL, async = true, preGetV = undefined, postGetV = undefine
 	// error event
 	scE.addEventListener("error", (ev) => {
 		console.log("Error on loading file", ev);
-		alert("Loading of configuration script failed.\nIncomplete page data!");
+		alert("加载配置脚本失败，页面数据可能不完整。");
 	});
 }
 function getLoc() {
@@ -123,7 +123,7 @@ function getLoc() {
 		loc = true;
 		locip = localStorage.getItem('locIp');
 		if (!locip) {
-			locip = prompt("File Mode. Please enter WLED IP!");
+			locip = prompt("请输入 WLED 的 IP 地址");
 			localStorage.setItem('locIp', locip);
 		}
 	} else {
@@ -165,13 +165,13 @@ async function uploadFile(fileObj, name, callback) {
       const minified = JSON.stringify(JSON.parse(await file.text())); // validate and minify JSON
       file = new Blob([minified], { type: file.type || "application/json" });
     } catch (err) {
-      if (!confirm("JSON invalid. Continue?")) { callback?.(false); return; }
+      if (!confirm("JSON 格式无效，仍要继续吗？")) { callback?.(false); return; }
       // proceed with original file if invalid but user confirms
     }
   }
 	var req = new XMLHttpRequest();
 	req.addEventListener('load', function(){showToast(this.responseText,this.status >= 400); if(callback) callback(this.status < 400);});
-	req.addEventListener('error', function(e){showToast("Upload failed",true); if(callback) callback(false);});
+	req.addEventListener('error', function(e){showToast("上传失败",true); if(callback) callback(false);});
 	req.open("POST", "/upload");
 	var formData = new FormData();
 	formData.append("data", file, name);
@@ -243,24 +243,24 @@ function sendDDP(ws, start, len, colors, isESP8266=false) {
 function getOwnerName(o,t,n) {
 	// Use firmware-provided name if available
 	if(n) return n;
-	if(!o) return "System"; // no owner provided
+	if(!o) return "系统"; // no owner provided
 	if(o===0x85){ return getBtnTypeName(t); } // button pin
-	return "UM #"+o;
+	return "扩展模块 #"+o;
 }
 function getBtnTypeName(t) {
-	var n=["None","Reserved","Push","Push Inv","Switch","PIR","Touch","Analog","Analog Inv","Touch Switch"];
+	var n=["无","保留","按键","反相按键","开关","人体感应","触摸","模拟","反相模拟","触摸开关"];
 	var label = n[t] || "?";
-	return 'Button <span style="font-size:10px;color:#888">'+label+'</span>';
+	return '按键 <span style="font-size:10px;color:#888">'+label+'</span>';
 }
 function getCaps(p,c) {
 	var r=[];
 	// Use touch info from settings endpoint
-	if(d.touch && d.touch.includes(p)) r.push("Touch");
-	if(d.ro_gpio && d.ro_gpio.includes(p)) r.push("Input Only");
+	if(d.touch && d.touch.includes(p)) r.push("触摸");
+	if(d.ro_gpio && d.ro_gpio.includes(p)) r.push("仅输入");
 	// Use other caps from JSON (Analog, Boot, Input Only)
-	if(c&0x02) r.push("Analog");
-	if(c&0x08) r.push("Flash Boot");
-	if(c&0x10) r.push("Bootstrap");
+	if(c&0x02) r.push("模拟");
+	if(c&0x08) r.push("闪存启动");
+	if(c&0x10) r.push("启动配置");
 	return r.length?r.join(", "):"-";
 }
 
@@ -321,7 +321,7 @@ function makePinSelect(name, flags) {
 
 		let pInfo = d.pinsData && d.pinsData.find(p => p.p === j);
 		let used = j > -1 && pInfo && pInfo.a && j !== v;
-		let txt = j === -1 ? ((flags & 4) && (!d.adc || d.adc.length === 0) ? "A0" : "unused") : `${j}`; // show A0 for analog pin on ESP8266
+		let txt = j === -1 ? ((flags & 4) && (!d.adc || d.adc.length === 0) ? "A0" : "未使用") : `${j}`; // show A0 for analog pin on ESP8266
 		if (used) txt += ` (${getOwnerName(pInfo.o, pInfo.t, pInfo.n)})`;
 		// if (j > -1 && d.ro_gpio && d.ro_gpio.includes(j)) txt += " (R/O)"; // read only pins  note: removed as pin is not shown for outputs
 

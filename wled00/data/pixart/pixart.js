@@ -59,7 +59,7 @@ cjb.addEventListener('click', async () => {
     try {
       await d.execCommand("copy");
     } catch (err) {
-      console.error('Failed to copy text: ', err);
+      console.error('复制失败：', err);
     }
   }
 });
@@ -90,7 +90,7 @@ tSg.addEventListener("change", () => {
 
 gId("sendJSONledbutton").addEventListener('click', async () => {
   if (window.location.protocol === "https:") {
-    alert('Will only be available when served over http (or WLED is run over https)');
+    alert('通过 HTTP 或 WLED 的 HTTPS 页面打开时可用');
   } else {
     postPixels();
   }
@@ -336,7 +336,7 @@ function generateSegmentArray(noOfSegments) {
   for (var i = 0; i < noOfSegments; i++) {
     arr.push({
       value: i,
-      text: "Segment index " + i
+      text: "分段编号 " + i
     });
   }
   return arr;

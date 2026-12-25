@@ -1640,3 +1640,9 @@ dialog {
 		overflow-x: clip;
 	}
 }
+
+/* Keep two-character colour labels and live controls legible on narrow screens. */
+#csl button { padding: 0; font-size: 14px; }
+#rover { line-height: 1.65; }
+#rover .ibtn, #info .ibtn { white-space: nowrap; }
+.tab-label { white-space: nowrap; }

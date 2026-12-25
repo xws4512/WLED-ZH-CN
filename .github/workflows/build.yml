@@ -9,6 +9,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -16,13 +19,17 @@ jobs:
 
   get_default_envs:
     name: Gather Environments
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v4
+    - name: Check out source
+      uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     - name: Apply release config
       if: inputs.release
       run: cp .github/platformio_release.ini.template platformio_release.ini
-    - uses: actions/setup-python@v5
+    - name: Set up Python
+      uses: actions/setup-python@v5
       with:
         python-version: '3.12'
         cache: 'pip'
@@ -38,14 +45,17 @@ jobs:
 
   build:
     name: Build Environments
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: get_default_envs
     strategy:
       fail-fast: false
       matrix:
         environment: ${{ fromJSON(needs.get_default_envs.outputs.environments) }}
     steps:
-    - uses: actions/checkout@v4
+    - name: Check out source
+      uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     - name: Apply release config
       if: inputs.release
       run: cp .github/platformio_release.ini.template platformio_release.ini
@@ -54,17 +64,14 @@ jobs:
       with:
         node-version-file: '.nvmrc'
         cache: 'npm'
-    - run: |
-        npm ci
-        VERSION=`date +%y%m%d0`
-        sed -i -r -e "s/define VERSION .+/define VERSION $VERSION/" wled00/wled.h
+    - name: Build the bundled web UI
+      run: npm ci && npm run build
     - name: Cache PlatformIO
       uses: actions/cache@v4
       with:
         path: |
               ~/.platformio/.cache
               ~/.buildcache
-              build_output
         key: pio-${{ runner.os }}-${{ matrix.environment }}-${{ hashFiles('platformio.ini', '.github/platformio_release.ini.template', 'pio-scripts/output_bins.py') }}-${{ hashFiles('wled00/**', 'usermods/**') }}
         restore-keys: pio-${{ runner.os }}-${{ matrix.environment }}-${{ hashFiles('platformio.ini', '.github/platformio_release.ini.template', 'pio-scripts/output_bins.py') }}-
     - name: Set up Python
@@ -78,7 +85,7 @@ jobs:
     - name: Build firmware
       env:
         BUILD_ENV: ${{ matrix.environment }}
-      run: pio run -e "$BUILD_ENV"
+      run: pio run -e "$BUILD_ENV" || pio run -e "$BUILD_ENV"
     - name: Get artifact name from bin filename
       id: artifact_name
       env:
@@ -93,9 +100,12 @@ jobs:
         else
           echo "name=firmware-${BUILD_ENV}" >> $GITHUB_OUTPUT
         fi
-    - uses: actions/upload-artifact@v4
+    - name: Upload firmware
+      uses: actions/upload-artifact@v4
       with:
         name: ${{ steps.artifact_name.outputs.name }}
+        if-no-files-found: error
+        retention-days: 7
         path: |
           build_output/release/*.bin
           build_output/release/*_ESP02*.bin.gz
@@ -103,13 +113,18 @@ jobs:
 
   testCdata:
     name: Test cdata.js
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
-      - run: npm ci
-      - run: npm test
+      - name: Install web dependencies
+        run: npm ci
+      - name: Test web resources
+        run: npm test

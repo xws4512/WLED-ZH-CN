@@ -27,12 +27,12 @@ static void createEditHandler();
 
 
 // define flash strings once (saves flash memory)
-static const char s_redirecting[] PROGMEM = "Redirecting...";
+static const char s_redirecting[] PROGMEM = "正在跳转…";
 static const char s_content_enc[] PROGMEM = "Content-Encoding";
-static const char s_unlock_ota [] PROGMEM = "Please unlock OTA in security settings!";
+static const char s_unlock_ota [] PROGMEM = "请先在安全设置中解除 OTA 锁定！";
 static const char s_unlock_cfg [] PROGMEM = "Please unlock settings using PIN code!";
-static const char s_rebooting  [] PROGMEM = "Rebooting now...";
-static const char s_notimplemented[] PROGMEM = "Not implemented";
+static const char s_rebooting  [] PROGMEM = "正在重启…";
+static const char s_notimplemented[] PROGMEM = "暂不支持";
 static const char s_accessdenied[]   PROGMEM = "Access Denied";
 static const char s_csrf_blocked[]   PROGMEM = "Cross-site request blocked.";
 static const char s_not_found[]      PROGMEM = "Not found";
@@ -281,10 +281,10 @@ static String msgProcessor(const String& var)
       messageBody += ")</script>";
     } else if (optt == 253)
     {
-      messageBody += "<br><br><form action=/settings><button class=\"bt\" type=submit>Back</button></form>"; //button to settings
+      messageBody += "<br><br><form action=/settings><button class=\"bt\" type=submit>返回</button></form>"; //button to settings
     } else if (optt == 254)
     {
-      messageBody += "<br><br><button type=\"button\" class=\"bt\" onclick=\"B()\">Back</button>";
+      messageBody += "<br><br><button type=\"button\" class=\"bt\" onclick=\"B()\">返回</button>";
     }
     return messageBody;
   }
@@ -340,7 +340,7 @@ static void createEditHandler() {
   editHandler = &server.on("/edit", static_cast<WebRequestMethod>(HTTP_GET), [](AsyncWebServerRequest *request) {
     // PIN check for GET/DELETE, for POST it is done in handleUpload()
     if (!correctPIN) {
-      serveMessage(request, 401, FPSTR(s_accessdenied), FPSTR(s_unlock_cfg), 254);
+      serveMessage(request, 401, "访问被拒绝", "请先使用 PIN 码解锁设置。", 254);
       return;
     }
     const String& func = request->arg(FPSTR(s_func));
@@ -509,7 +509,7 @@ void initServer()
   });
 
   server.on("/reset", HTTP_GET, [](AsyncWebServerRequest *request){
-    serveMessage(request, 200, FPSTR(s_rebooting), "Please wait ~10 seconds.", 131);
+    serveMessage(request, 200, FPSTR(s_rebooting), "请等待约 10 秒。", 131);
     doReboot = true;
   });
 
@@ -626,7 +626,7 @@ void initServer()
   //init ota page
   server.on(_update, HTTP_GET, [](AsyncWebServerRequest *request){
     if (otaLock) {
-      serveMessage(request, 401, FPSTR(s_accessdenied), FPSTR(s_unlock_ota), 254);
+      serveMessage(request, 401, "访问被拒绝", FPSTR(s_unlock_ota), 254);
     } else
       serveSettings(request); // checks for "upd" in URL and handles PIN
   });
@@ -638,14 +638,14 @@ void initServer()
         request->deferResponse();
       } else if (ota_result.first == OTAResultStatus::Ready) {
         if (ota_result.second.length() > 0) {
-          serveMessage(request, 500, "Update failed!", ota_result.second, 254);
+          serveMessage(request, 500, "更新失败！", ota_result.second, 254);
         } else {
-          serveMessage(request, 200, "Update successful!", FPSTR(s_rebooting), 131);
+          serveMessage(request, 200, "更新成功！", FPSTR(s_rebooting), 131);
         }
       }
     } else {
       // No context structure - something's gone horribly wrong
-      serveMessage(request, 500, "Update failed!", "Internal server fault", 254);
+      serveMessage(request, 500, "更新失败！", "内部服务错误", 254);
     }
   },[](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool isFinal){
     if (index == 0) { 
@@ -657,22 +657,22 @@ void initServer()
       // Privilege checks
       if (((otaSameSubnet && !isRequestFromLocalClient(request)) && !strlen(settingsPIN)) || (!otaSameSubnet && !isRequestFromLocalClient(request, true))) {
         DEBUG_PRINTLN("Attempted OTA update from different/non-local subnet!");
-        serveMessage(request, 401, FPSTR(s_accessdenied), "Client is not on local subnet.", 254);
+        serveMessage(request, 401, "访问被拒绝", "客户端与设备不在同一子网。", 254);
         setOTAReplied(request);
         return;
       }
       if (!isTrustedSource(request)) {
-        serveMessage(request, 403, FPSTR(s_accessdenied), FPSTR(s_csrf_blocked), 254);
+        serveMessage(request, 403, "访问被拒绝", "已阻止跨站请求。", 254);
         setOTAReplied(request);
         return;
       }
       if (!correctPIN) {
-        serveMessage(request, 401, FPSTR(s_accessdenied), FPSTR(s_unlock_cfg), 254);
+        serveMessage(request, 401, "访问被拒绝", "请先使用 PIN 码解锁设置。", 254);
         setOTAReplied(request);
         return;
       };
       if (otaLock) {
-        serveMessage(request, 401, FPSTR(s_accessdenied), FPSTR(s_unlock_ota), 254);
+        serveMessage(request, 401, "访问被拒绝", FPSTR(s_unlock_ota), 254);
         setOTAReplied(request);
         return;
       }      
@@ -682,7 +682,7 @@ void initServer()
   });
 #else
   const auto notSupported = [](AsyncWebServerRequest *request){
-    serveMessage(request, 501, FPSTR(s_notimplemented), "This build does not support OTA update.", 254);
+    serveMessage(request, 501, FPSTR(s_notimplemented), "此固件不支持 OTA 更新。", 254);
   };
   server.on(_update, HTTP_GET, notSupported);
   server.on(_update, HTTP_POST, notSupported, [](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool isFinal){});
@@ -695,14 +695,14 @@ void initServer()
       auto bootloader_result = getBootloaderOTAResult(request);
       if (bootloader_result.first) {
         if (bootloader_result.second.length() > 0) {
-          serveMessage(request, 500, "Bootloader update failed!", bootloader_result.second, 254);
+          serveMessage(request, 500, "引导程序更新失败！", bootloader_result.second, 254);
         } else {
-          serveMessage(request, 200, "Bootloader updated successfully!", FPSTR(s_rebooting), 131);
+          serveMessage(request, 200, "引导程序更新成功！", FPSTR(s_rebooting), 131);
         }
       }
     } else {
       // No context structure - something's gone horribly wrong
-      serveMessage(request, 500, "Bootloader update failed!", "Internal server fault", 254);
+      serveMessage(request, 500, "引导程序更新失败！", "内部服务错误", 254);
     }
   },[](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool isFinal){
     if (index == 0) {
@@ -714,22 +714,22 @@ void initServer()
       // Privilege checks
       if (((otaSameSubnet && !isRequestFromLocalClient(request)) && !strlen(settingsPIN)) || (!otaSameSubnet && !isRequestFromLocalClient(request, true))) {
         DEBUG_PRINTLN("Attempted bootloader update from different/non-local subnet!");
-        serveMessage(request, 401, FPSTR(s_accessdenied), "Client is not on local subnet.", 254);
+        serveMessage(request, 401, "访问被拒绝", "客户端与设备不在同一子网。", 254);
         setBootloaderOTAReplied(request);
         return;
       }
       if (!isTrustedSource(request)) {
-        serveMessage(request, 403, FPSTR(s_accessdenied), FPSTR(s_csrf_blocked), 254);
+        serveMessage(request, 403, "访问被拒绝", "已阻止跨站请求。", 254);
         setBootloaderOTAReplied(request);
         return;
       }
       if (!correctPIN) {
-        serveMessage(request, 401, FPSTR(s_accessdenied), FPSTR(s_unlock_cfg), 254);
+        serveMessage(request, 401, "访问被拒绝", "请先使用 PIN 码解锁设置。", 254);
         setBootloaderOTAReplied(request);
         return;
       }
       if (otaLock) {
-        serveMessage(request, 401, FPSTR(s_accessdenied), FPSTR(s_unlock_ota), 254);
+        serveMessage(request, 401, "访问被拒绝", FPSTR(s_unlock_ota), 254);
         setBootloaderOTAReplied(request);
         return;
       }
@@ -903,47 +903,44 @@ void serveSettings(AsyncWebServerRequest* request, bool post) {
   // if OTA locked or too frequent PIN entry requests fail hard
   if ((subPage == SUBPAGE_WIFI && wifiLock && otaLock) || (post && pinRequired && millis()-lastEditTime < PIN_RETRY_COOLDOWN))
   {
-    serveMessage(request, 401, FPSTR(s_accessdenied), FPSTR(s_unlock_ota), 254); return;
+    serveMessage(request, 401, "访问被拒绝", FPSTR(s_unlock_ota), 254); return;
   }
 
   if (post) { //settings/set POST request, saving
     if (!isRequestFromLocalClient(request, true)) { // includes same subnet check
-      serveMessage(request, 401, FPSTR(s_accessdenied), FPSTR(s_redirecting), 123);
+      serveMessage(request, 401, "访问被拒绝", FPSTR(s_redirecting), 123);
       return;
     }
     if (!isTrustedSource(request)) {
-      serveMessage(request, 403, FPSTR(s_accessdenied), FPSTR(s_csrf_blocked), 254);
+      serveMessage(request, 403, "访问被拒绝", "已阻止跨站请求。", 254);
       return;
     }
     if (subPage != SUBPAGE_WIFI || !(wifiLock && otaLock)) handleSettingsSet(request, subPage);
 
-    char s[32];
-    char s2[45] = "";
+    // Use complete UTF-8 messages without concatenating into byte-limited buffers.
+    const char* s = "设置已保存";
+    const char* s2 = "正在跳转…";
 
     switch (subPage) {
-      case SUBPAGE_WIFI   : strcpy_P(s, "WiFi"); strcpy_P(s2, "Please connect to the new IP (if changed)"); break;
-      case SUBPAGE_LEDS   : strcpy_P(s, "LED"); break;
-      case SUBPAGE_UI     : strcpy_P(s, "UI"); break;
-      case SUBPAGE_SYNC   : strcpy_P(s, "Sync"); break;
-      case SUBPAGE_TIME   : strcpy_P(s, "Time"); break;
-      case SUBPAGE_SEC    : strcpy_P(s, "Security"); if (doReboot) strcpy_P(s2, "Rebooting, please wait ~10 seconds..."); break;
+      case SUBPAGE_WIFI   : s = "Wi-Fi 设置已保存"; s2 = "如果 IP 已更改，请使用新地址连接。"; break;
+      case SUBPAGE_LEDS   : s = "LED 设置已保存"; break;
+      case SUBPAGE_UI     : s = "界面设置已保存"; break;
+      case SUBPAGE_SYNC   : s = "同步设置已保存"; break;
+      case SUBPAGE_TIME   : s = "时间设置已保存"; break;
+      case SUBPAGE_SEC    : s = "安全设置已保存"; if (doReboot) s2 = "正在重启，请等待约 10 秒。"; break;
 #ifdef WLED_ENABLE_DMX
-      case SUBPAGE_DMX    : strcpy_P(s, "DMX"); break;
+      case SUBPAGE_DMX    : s = "DMX 设置已保存"; break;
 #endif
-      case SUBPAGE_UM     : strcpy_P(s, "Usermods"); break;
+      case SUBPAGE_UM     : s = "扩展模块设置已保存"; break;
 #ifndef WLED_DISABLE_2D
-      case SUBPAGE_2D     : strcpy(s, "2D"); break;
+      case SUBPAGE_2D     : s = "矩阵设置已保存"; break;
 #endif
-      case SUBPAGE_PINREQ : strcpy_P(s, correctPIN ? "PIN accepted" : "PIN rejected"); break;
+      case SUBPAGE_PINREQ : s = correctPIN ? "PIN 码正确" : "PIN 码错误"; break;
     }
-
-    if (subPage != SUBPAGE_PINREQ) strcat_P(s, " settings saved.");
 
     if (subPage == SUBPAGE_PINREQ && correctPIN) {
       subPage = originalSubPage; // on correct PIN load settings page the user intended
     } else {
-      if (!s2[0]) strcpy_P(s2, s_redirecting);
-
       bool redirectAfter9s = (subPage == SUBPAGE_WIFI || ((subPage == SUBPAGE_SEC || subPage == SUBPAGE_UM) && doReboot));
       serveMessage(request, (!pinRequired ? 200 : 401), s, s2, redirectAfter9s ? 129 : (!pinRequired ? 1 : 3));
       return;
@@ -972,9 +969,9 @@ void serveSettings(AsyncWebServerRequest* request, bool post) {
       if (request->hasArg("revert") && isRequestFromLocalClient(request, true) && isTrustedSource(request, true) && Update.canRollBack()) {
         doReboot = Update.rollBack();
         if (doReboot) {
-          serveMessage(request, 200, "Reverted to previous version!", FPSTR(s_rebooting), 133);
+          serveMessage(request, 200, "已恢复到上一版本！", FPSTR(s_rebooting), 133);
         } else {
-          serveMessage(request, 500, "Rollback failed!", "Please reboot and retry.", 254);
+          serveMessage(request, 500, "回退失败！", "请重启后重试。", 254);
         }
         return;
       }
@@ -987,7 +984,7 @@ void serveSettings(AsyncWebServerRequest* request, bool post) {
     case SUBPAGE_PINS    :  content = PAGE_settings_pininfo; len = PAGE_settings_pininfo_length; break;
     case SUBPAGE_LOCK    : {
       correctPIN = !strlen(settingsPIN); // lock if a pin is set
-      serveMessage(request, 200, strlen(settingsPIN) > 0 ? "Settings locked" : "No PIN set", FPSTR(s_redirecting), 1);
+      serveMessage(request, 200, strlen(settingsPIN) > 0 ? "设置已锁定" : "未设置 PIN 码", FPSTR(s_redirecting), 1);
       return;
     }
     case SUBPAGE_PINREQ  :  content = PAGE_settings_pin;  len = PAGE_settings_pin_length; code = 401;                 break;

@@ -1,0 +1,55 @@
+name: WLED zh-CN · 29 targets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: Compile upstream release targets
+    uses: ./.github/workflows/build.yml
+    with:
+      release: true
+
+  bundle:
+    name: Verify and package the firmware
+    needs: firmware
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Read the release manifest
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Collect binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: firmware-*
+          path: firmware
+          merge-multiple: true
+      - name: Check the complete upstream file list and compressed images
+        working-directory: firmware
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          find . -type f -printf '%f\n' | sort | diff -u ../.github/zh-cn-assets.txt -
+          for f in *.bin.gz; do
+            gzip -dc "$f" | cmp - "${f%.gz}"
+          done
+          for f in *.bin; do
+            test -s "$f"
+            test "$(od -An -N1 -t x1 "$f" | tr -d ' ')" = e9
+          done
+          for f in WLED_16.1.0_*; do
+            mv "$f" "WLED_16.1.0-zh.1_${f#WLED_16.1.0_}"
+          done
+          sha256sum *.bin *.bin.gz > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - name: Upload the verified bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: WLED-16.1.0-zh.1
+          path: firmware/
+          if-no-files-found: error
+          retention-days: 30
