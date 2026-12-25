@@ -1041,7 +1041,7 @@
           return mimeTypes.includes(mimetype);
         });
 
-        const options = [{ text: "Select image", value: "" }];
+        const options = [{ text: "选择图片", value: "" }];
 
         if (images.length > 0) {
           options.push(
@@ -1090,7 +1090,7 @@
           options.splice(0);
           options.push(
             ...segments.map(({ id, n, start, stop, startY, stopY }) => ({
-              text: n ? n : `Segment ${id}`,
+              text: n ? n : `分段 ${id}`,
               value: id,
               width: stop - start,
               height: stopY - startY,

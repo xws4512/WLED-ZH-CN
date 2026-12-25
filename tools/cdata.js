@@ -32,6 +32,10 @@ async function gzipBest(str) {
 const CleanCSS = require("clean-css");
 const minifyHtml = require("html-minifier-terser").minify;
 const packageJson = require("../package.json");
+const zh = require("../wled00/data/zh-cn.json");
+if (zh.upstream !== packageJson.version || !Number.isSafeInteger(zh.revision) || zh.revision < 1) {
+  throw new Error("Check the upstream version and revision in wled00/data/zh-cn.json.");
+}
 
 // Export functions for testing
 module.exports = { isFileNewerThan, isAnyFileInFolderNewerThan };
@@ -111,7 +115,7 @@ function adoptVersionAndRepo(html) {
   }
   let version = packageJson.version;
   if (version) {
-    html = html.replaceAll("##VERSION##", version);
+    html = html.replaceAll("##VERSION##", version).replaceAll("##ZH_REV##", String(zh.revision));
   }
   return html;
 }
@@ -314,6 +318,14 @@ writeChunks(
     {
       file: "cpal.htm",
       name: "PAGE_cpal",
+      // Share the display names without bundling effect parameters or changing JSON output.
+      mangle: (str) => {
+        const labels = fs.readFileSync("wled00/data/zh-cn.js", "utf8").match(/const zhNames = (\{[\s\S]*?\n\});/);
+        const names = JSON.parse(labels[1]);
+        const palettes = fs.readFileSync("wled00/FX_fcn.cpp", "utf8").match(/JSON_palette_names\[\].*?R"=====\(([\s\S]*?)\)====="/);
+        const subset = Object.fromEntries(JSON.parse(palettes[1]).map(name => [name, names[name] || name]));
+        return str.replace("const paletteLabels = {};", () => "const paletteLabels = " + JSON.stringify(subset) + ";");
+      },
       method: "gzip",
       filter: "html-minify"
     }

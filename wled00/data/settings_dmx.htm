@@ -18,7 +18,7 @@
 	function GCH(num) {
 		gId('dmxchannels').innerHTML += "";
 		for (i=0;i<num;i++) {
-			gId('dmxchannels').innerHTML += "<span id=CH" + (i+1) + "s >Channel " + (i+1) + ": <select name=CH" + (i+1) + " id=\"CH" + (i+1) + "\"><option value=0>设为 0</option><option value=1>红</option><option value=2>绿</option><option value=3>蓝</option><option value=4>白</option><option value=5>快门（亮度）</option><option value=6>设为 255</option></select></span><br />\n";
+			gId('dmxchannels').innerHTML += "<span id=CH" + (i+1) + "s >通道 " + (i+1) + ": <select name=CH" + (i+1) + " id=\"CH" + (i+1) + "\"><option value=0>设为 0</option><option value=1>红</option><option value=2>绿</option><option value=3>蓝</option><option value=4>白</option><option value=5>快门（亮度）</option><option value=6>设为 255</option></select></span><br />\n";
 		}
 	}
 	function mMap(){
@@ -61,7 +61,7 @@
 
 每个灯具的通道数（最多 15）： <input type="number" min="1" max="15" name="CN" maxlength="2" onchange="mMap();"><br />
 起始通道： <input type="number" min="1" max="512" name="CS" maxlength="2"><br />
-起始通道间距： <input type="number" min="1" max="512" name="CG" maxlength="2" onchange="mMap();"> [ <a href="javascript:alert('if set to 10, first fixture will start at 10,\nsecond will start at 20 etc.\nRegardless of the channel count.\nMakes memorizing channel numbers easier.');">说明</a> ]<br>
+起始通道间距： <input type="number" min="1" max="512" name="CG" maxlength="2" onchange="mMap();"> [ <a href="javascript:alert('例如设为 10，第一个灯具从通道 10 开始，第二个从通道 20 开始，依此类推。\n间距与灯具的通道数量无关，便于记忆。');">说明</a> ]<br>
 <div id="gapwarning" style="color: orange; display: none;">警告，通道间距小于单个灯具的通道数。<br />通道将发生重叠。</div>
 <button type="button" onclick="location.href='/dmxmap';">DMX 通道映射</button><br>
 DMX 灯具起始灯珠： <input type="number" min="0" max="1500" name="SL">

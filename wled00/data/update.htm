@@ -25,7 +25,7 @@
 				.then(response => response.json())
 				.then(data => {
 					deviceInfo = data;
-					document.querySelector('.installed-version').textContent = `${data.brand} ${data.ver} (${data.vid})`;
+					document.querySelector('.installed-version').textContent = `${data.brand} ${data.ver}-zh.##ZH_REV## (${data.vid})`;
 					const repoUrl = data.repo && data.repo !== "unknown" ? "https://github.com/" + data.repo + "/releases/latest" : null;
 					document.querySelector('.release-name').textContent = data.release;
 					// assemble update URL and update release badge
@@ -42,9 +42,10 @@
 								const suffix = `_${ver}_${data.release}.bin`;
 								const asset = gh.assets.find(a => a.name.endsWith(suffix));
 								if (asset) {
-									const binUrl = asset.browser_download_url.replace(/^https?:\/\/[^/]+/, 'https://download.wled.me');
-									const el = document.querySelector('.release-name');
-									el.innerHTML = `<a href="${binUrl}">${data.release}</a>`;
+									const link = document.createElement("a");
+									link.href = safeUrl(asset.browser_download_url);
+									link.textContent = data.release + "（下载 " + ver + "）";
+									document.querySelector(".release-name").replaceChildren(link);
 								}
 							})
 							.catch(() => {}); // silently ignore if GitHub API unavailable
@@ -115,7 +116,7 @@
 				hideforms();
 				gId('upd').submit();
 			} catch(e) {
-				status.textContent = '自动更新失败：' + e.message;
+				status.textContent = '自动更新失败：' + e.message + '。请点击固件型号下载对应的 .bin，再手动上传。';
 				btn.disabled = false;
 			}
 		}
@@ -138,7 +139,7 @@
 		固件型号： <span class="sip release-name">加载中…</span><br>
 		<span id="Norelease-download">正在检查最新版本…<br></span>
 		<span id="release-download" class="hide">
-		最新版本： <a class="release-repo" href="https://github.com/wled/WLED/releases/latest" target="_blank" rel="noopener noreferrer"
+		最新版本： <a class="release-repo" href="https://github.com/xws4512/WLED-ZH-CN/releases/latest" target="_blank" rel="noopener noreferrer"
 		style="vertical-align: text-bottom; display: inline-flex;">
 		<img class="release-badge" alt="查看最新版"></a><br>
 		<button type="button" id="autoUpdBtn" onclick="autoUpdate()">自动更新</button>
@@ -147,6 +148,7 @@
 		</p>
 		<hr class="sml">
 		<h3>手动上传</h3>
+		<p><a href="https://github.com/xws4512/WLED-ZH-CN/releases" target="_blank" rel="noopener noreferrer">中文固件发布页</a> · 请先备份并核对固件型号</p>
 		<input type="hidden" name="skipValidation" value="" id="sV">
 		<input type='file' name='update' required><br> <!--should have accept='.bin', but it prevents file upload from android app-->
 		<input type='checkbox' onchange="sV.value=checked?1:''" id="skipValidation">

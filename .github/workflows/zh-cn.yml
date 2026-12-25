@@ -1,4 +1,4 @@
-name: WLED zh-CN · 29 targets
+name: WLED zh-CN · Release builds
 
 on:
   workflow_dispatch:
@@ -22,6 +22,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Read the upstream and Chinese versions
+        id: version
+        run: |
+          node -e 'const z = require("./wled00/data/zh-cn.json"); if (!/^\d+\.\d+\.\d+$/.test(z.upstream) || !Number.isSafeInteger(z.revision) || z.revision < 1) throw Error("Invalid version"); console.log("upstream=" + z.upstream); console.log("edition=" + z.upstream + "-zh." + z.revision)' >> "$GITHUB_OUTPUT"
       - name: Collect binaries
         uses: actions/download-artifact@v4
         with:
@@ -30,6 +38,9 @@ jobs:
           merge-multiple: true
       - name: Check the complete upstream file list and compressed images
         working-directory: firmware
+        env:
+          UPSTREAM: ${{ steps.version.outputs.upstream }}
+          EDITION: ${{ steps.version.outputs.edition }}
         run: |
           set -euo pipefail
           export LC_ALL=C
@@ -41,15 +52,16 @@ jobs:
             test -s "$f"
             test "$(od -An -N1 -t x1 "$f" | tr -d ' ')" = e9
           done
-          for f in WLED_16.1.0_*; do
-            mv "$f" "WLED_16.1.0-zh.1_${f#WLED_16.1.0_}"
+          prefix="WLED_${UPSTREAM}_"
+          for f in "$prefix"*; do
+            mv "$f" "WLED_${EDITION}_${f#"$prefix"}"
           done
           sha256sum *.bin *.bin.gz > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - name: Upload the verified bundle
         uses: actions/upload-artifact@v4
         with:
-          name: WLED-16.1.0-zh.1
+          name: WLED-${{ steps.version.outputs.edition }}
           path: firmware/
           if-no-files-found: error
           retention-days: 30

@@ -66,6 +66,7 @@
 		// State
 		let gr, wr, rc, w = 0, sc = 1, pl = 16;
 		let sel = null, pk = null;
+		const paletteLabels = {}; // Populated at build time from zh-cn.js.
 		let cpc = 0, cpm = 10, pnm = [], cpal = [], spal = [];  // custom palette count, custom palette max, names, custom palettes, static palettes
 		let prvTmr = null, prvEn = false, palCache = [];
 		let isDragging = false;
@@ -192,7 +193,7 @@
 							if (+k > 255 - cpm || !Array.isArray(cache.p[k])) { delete cache.p[k]; continue; }
 							const a = cache.p[k];
 							if (a[a.length-1][0] !== 255) a.push([255, ...a[a.length-1].slice(1)]);
-							cache.p[k].name = pnm[k];
+							cache.p[k].name = Object.prototype.hasOwnProperty.call(paletteLabels, pnm[k]) ? paletteLabels[pnm[k]] : pnm[k];
 						}
 						spal = Object.entries(cache.p).filter(([k]) => +k >= 8).map(([k, v]) => ({[k]:v.flat(), name:v.name}));
 					}
@@ -422,7 +423,7 @@
 			if (author) {
 				const a = cE('span');
 				a.className = 'by';
-				a.textContent = ' by ' + author; 
+				a.textContent = ' · 作者 ' + author;
 				nam.appendChild(a);
 			}
 
@@ -496,12 +497,12 @@
 			h.innerHTML = '';
 			const cats = [
 				{k:'wled', lbl:'WLED 调色板', items:spal},
-				{k:'colorful', lbl:'Colorful', items:extGrp.colorful||[]},
-				{k:'thematic', lbl:'Thematic', items:extGrp.thematic||[]},
-				{k:'pastel', lbl:'Pastel', items:extGrp.pastel||[]},
-				{k:'striped', lbl:'Striped', items:extGrp.striped||[]},
-				{k:'gradient', lbl:'Gradient', items:extGrp.gradient||[]},
-				{k:'monochrome', lbl:'Monochrome', items:extGrp.monochrome||[]}
+				{k:'colorful', lbl:'缤纷', items:extGrp.colorful||[]},
+				{k:'thematic', lbl:'主题', items:extGrp.thematic||[]},
+				{k:'pastel', lbl:'粉彩', items:extGrp.pastel||[]},
+				{k:'striped', lbl:'条纹', items:extGrp.striped||[]},
+				{k:'gradient', lbl:'渐变', items:extGrp.gradient||[]},
+				{k:'monochrome', lbl:'单色', items:extGrp.monochrome||[]}
 			];
 			cats.forEach(({k, lbl, items}) => {
 				if (!items.length && k !== 'wled') return; // skip external categories if empty

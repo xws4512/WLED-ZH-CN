@@ -1,0 +1,31 @@
+name: Check official WLED stable release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Check compatibility without updating the branch
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Read the Chinese branch and its history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Compare the official release and trial merge
+        run: node tools/check-upstream.mjs
+      - name: Save change and translation reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-review
+          path: build_output/upstream-check/
+          if-no-files-found: error
+          retention-days: 30

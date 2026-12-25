@@ -486,7 +486,7 @@ function segLoad(){
 		if(j.seg&&j.seg.length){
 			j.seg.forEach(({id,n,start,stop,startY,stopY,fx})=>{
 				const w=stop-start,h=(stopY-startY)||1;
-				const t = (n || `Segment ${id}`) + (h>1 ? ` (${w}x${h})` : ` (${w}px)`) + (fx===imgageFX ? ' [Image]' : (fx===txtFX ? ' [Scrolling Text]' : ''));
+				const t = (n || `分段 ${id}`) + (h>1 ? ` (${w}x${h})` : ` (${w}px)`) + (fx===imgageFX ? ' [图片]' : (fx===txtFX ? ' [滚动文字]' : ''));
 				const o=new Option(t,id);
 				o.dataset.w=w; o.dataset.h=h; o.dataset.fx=fx||0;
 				s1.add(o); // gif tool
@@ -1176,14 +1176,14 @@ getId('up').onclick = async () => {
 		const r = await fetch(getURL('/upload'), { method: 'POST', body: fd });
 
 		if (r.ok) {
-			msg(`${filename} uploaded`);
+			msg(`已上传 ${filename}`);
 			if (repl) imgRm(filename);
 			await imgLoad();
 			getId('src').value = '';
 			getId('drop').innerHTML = '<p>拖入图片或点击选择</p>';
 		} else msg('上传失败', 'err');
 	} catch (e) {
-		msg(`Error: ${e.message}`, 'err');
+		msg(`错误：${e.message}`, 'err');
 	} finally {
 		fsMem(); // refresh memory info after upload
 		ovHide();
@@ -1207,10 +1207,10 @@ async function imgPlay(url,name){
 		const r=await fetch(getURL('/json/state'),{method:'POST',body:JSON.stringify(j)});
 		const out=await r.json();
 		if(out.success){
-			msg(`Playing ${name}`);
+			msg(`正在播放 ${name}`);
 			await segLoad();
 		}else msg('播放失败','err');
-	}catch(e){msg(`Error: ${e.message}`,'err');}
+	}catch(e){msg(`错误：${e.message}`,'err');}
 	finally{ovHide();}
 }
 
@@ -1338,9 +1338,9 @@ getId('aTxt').onclick=async()=>{
 		const j={on:true,seg:{id,fx:122,n:txt,sx:+getId('sx').value,ix:+getId('ix').value,c1:+getId('c1').value,c2:+getId('c2').value,c3:+getId('c3').value,o1:getId('o1').checked,o3:getId('o3').checked}};
 		const r=await fetch(getURL('/json/state'),{method:'POST',body:JSON.stringify(j)});
 		const out=await r.json();
-		if(out.success!==false){ msg(`Applied to Segment ${id}`); await segLoad(); }
+		if(out.success!==false){ msg(`已应用到分段 ${id}`); await segLoad(); }
 		else msg('应用失败','err');
-	}catch(e){ msg(`Error: ${e.message}`,'err'); }
+	}catch(e){ msg(`错误：${e.message}`,'err'); }
 	finally{ ovHide(); }
 };
 
@@ -1372,7 +1372,7 @@ getId('dcf').onclick=async()=>{
             const fd=new FormData();
             fd.append('data',await r.blob(),fn);
             (await fetch(getURL('/upload'),{method:'POST',body:fd})).ok?ok++:fail++;
-        }catch(e){msg(`Failed ${fn}: ${e.message}`,'err');}
+        }catch(e){msg(`处理 ${fn} 失败：${e.message}`,'err');}
     }
     ovHide(); msg('字体已安装');
     await flU(); scanFonts();
