@@ -1,0 +1,83 @@
+name: Deploy Chinese WLED installer
+
+on:
+  push:
+    branches: [zh-CN]
+    paths:
+      - 'installer/**'
+      - '.github/workflows/installer.yml'
+  workflow_dispatch:
+  # Releases made with GITHUB_TOKEN do not emit a second release workflow run.
+  workflow_run:
+    workflows: ['Publish verified WLED zh-CN firmware']
+    types: [completed]
+    branches: [zh-CN]
+  release:
+    types: [published, released, edited, deleted]
+
+permissions: {}
+
+concurrency:
+  group: wled-installer-pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    name: Check published firmware and build the Chinese installer
+    if: >-
+      github.repository == 'xws4512/WLED-ZH-CN' &&
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/zh-CN') &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)) &&
+      (github.event_name != 'release' || (!github.event.release.prerelease && contains(github.event.release.tag_name, '-zh.')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Read trusted installer code from the Chinese branch
+        uses: actions/checkout@v4
+        with:
+          ref: zh-CN
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: installer/package-lock.json
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked web dependencies
+        working-directory: installer
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Download published releases and build the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python installer/releases.py
+      - name: Test hardware profiles and serial write guards
+        working-directory: installer
+        run: |
+          npm test
+          python checks.py
+      - name: Package only static installation files
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: installer/public
+  deploy:
+    name: Publish validated installer on GitHub Pages
+    needs: site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Publish GitHub Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@v4

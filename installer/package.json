@@ -1,0 +1,17 @@
+{
+  "name": "wled-chinese-web-installer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test checks.mjs"
+  },
+  "dependencies": {
+    "esptool-js": "0.8.0",
+    "@improv-wifi/serial-sdk": "3.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

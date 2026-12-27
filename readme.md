@@ -2,7 +2,13 @@
 
 这是基于 [WLED v16.1.0](https://github.com/wled/WLED/releases/tag/v16.1.0) 的非官方中文固件。用手机或电脑打开控制器的 IP 地址，即可使用中文界面。控制器直接提供网页，无需安装翻译插件。
 
-[下载中文固件](https://github.com/xws4512/WLED-ZH-CN/releases) · [手动构建全部型号](https://github.com/xws4512/WLED-ZH-CN/actions/workflows/zh-cn.yml) · [官方文档](https://kno.wled.ge/)
+**[打开中文在线安装器](https://xws4512.github.io/WLED-ZH-CN/)** · [下载中文固件](https://github.com/xws4512/WLED-ZH-CN/releases) · [手动构建全部型号](https://github.com/xws4512/WLED-ZH-CN/actions/workflows/zh-cn.yml) · [官方文档](https://kno.wled.ge/)
+
+## 浏览器安装
+
+电脑使用 Chrome 或 Edge 打开安装器，选择芯片和开发板型号。先备份配置、预设与自定义文件，断开外部供电与灯带，再通过 USB 数据线连接开发板。点击“连接设备”，核对芯片、闪存、PSRAM 和专用接线，确认后才会写入。空白 ESP32 会连同引导程序和分区表一起安装。写入成功后，支持 Improv 的设备可以在同一页面配网。
+
+网站跟随本仓库的中文正式版更新，覆盖下表 29 个型号。保留最近三版中的兼容版本。已有 WLED 时可优先采用下方 OTA 步骤。网页安装会重写启动区，未勾选整片擦除也应提前备份。
 
 ## 选对固件
 
@@ -41,7 +47,7 @@
 
 - 中文分支为 `zh-CN`，`main` 保留上游代码作对照。改动集中在 `wled00/data/` 和设备响应页面的提示文字。控制器自带的文件编辑器和图像工具也含中文。第三方扩展、硬件型号及部分底层诊断可能仍显示原文。
 - 灯效与调色板显示名、参数标签集中在 `wled00/data/zh-cn.js`。支持中英文搜索。保留 JSON 接口、灯效和调色板编号、用户自定义名称以及设置字段。此项目汉化的是设备网页，矩阵滚动显示中文仍取决于设备所装字体。
-- GitHub Actions 在中文分支仅手动触发。运行 **WLED zh-CN · Release builds** 可获得各型号文件和带 SHA-256 清单的合集。检查、编译工作流仅申请读取源码的权限。[手动发布](https://github.com/xws4512/WLED-ZH-CN/actions/workflows/publish.yml)需指定构建编号及已验收的 ZIP 摘要，仅发布任务申请写入权限。原项目其他工作流保存在 `.github/upstream-workflows/`。
+- 上游检查、固件编译和固件发布仍为手动触发。运行 **WLED zh-CN · Release builds** 可获得各型号文件和带 SHA-256 清单的合集。检查、编译工作流只读。[手动发布](https://github.com/xws4512/WLED-ZH-CN/actions/workflows/publish.yml)需指定构建编号及已验收的 ZIP 摘要。只有固件发布任务申请仓库内容写入权限，安装站部署仅写入 Pages。原项目其他工作流保存在 `.github/upstream-workflows/`。
 - 本地使用 Node.js 20 以上版本和 Python 3.12，在独立虚拟环境中执行以下命令。可将 `esp32dev` 换成 [发布清单](.github/platformio_release.ini.template) 中的环境名。
 
 ```sh
