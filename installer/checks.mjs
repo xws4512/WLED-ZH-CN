@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { build } from 'esbuild';
 import { boards, families, fileName, flashPlan } from './boards.mjs';
 import { install, matches, prepare, layoutChanged, localDeviceLink, requireHardware } from './flash.mjs';
 
@@ -10,6 +11,29 @@ const catalog = JSON.parse(read('catalog.json'));
 const version = catalog.releases[0].version;
 const request = async url => new Response(read(url));
 const first = boards[0];
+
+test('form controls and inline SVG symbols have distinct IDs in the deployed HTML', () => {
+	const html = read('index.html').toString();
+	const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+	assert.equal(ids.length, new Set(ids).size);
+	for (const symbol of html.matchAll(/<use href="#([^"]+)"/g)) assert.ok(ids.includes(symbol[1]));
+	const buttons = [...html.matchAll(/<button\b[^>]*\bid="([^"]+)"/g)].map(m => m[1]);
+	for (const id of ['wifi', 'copy', 'write', 'connect']) assert.ok(buttons.includes(id), id);
+	for (const [, id] of readFileSync('app.mjs', 'utf8').matchAll(/\$\('([^']+)'\)/g))
+		assert.ok(ids.includes(id), 'Missing element ' + id);
+});
+
+test('the bundled esptool can load every required RAM stub without a CDN', async () => {
+	const bundle = await build({
+		stdin: {resolveDir: process.cwd(), contents: "export {getStubJsonByChipName} from 'esptool-js'"},
+		platform: 'browser', format: 'esm', target: 'es2022', bundle: true, write: false
+	});
+	const mod = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+	for (const family of families) {
+		const stub = await mod.getStubJsonByChipName(family, 0);
+		assert.ok(stub.decodedText.length > 0 && stub.decodedData.length > 0);
+	}
+});
 
 // The fake loader records flash operations. No test requires an actual USB device.
 function fake(board, record) {
