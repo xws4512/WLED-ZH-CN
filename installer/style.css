@@ -212,4 +212,21 @@ dialog .close svg{width:22px;height:22px}
 	#feedback{margin:16px 16px 0}
 	.stage .row{flex-wrap:wrap}
 }
+.method{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.method button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:49px;font:600 15px/1.5 "Segoe UI","Microsoft YaHei",sans-serif}
+#manualFields>.label{margin:18px 0 10px}
+#manualSummary{margin:auto 0}
+#autoHelp,#usbIntro p{font-size:14px;line-height:1.8;color:#bdcbd8}
+#autoHelp{margin-top:16px;color:#a9bacf}
+#usbIntro{margin:auto 0}
+#usbIntro p{margin:14px 0 22px}
+#recommendation{background:#192e33;border:1px solid #2e534f;border-radius:11px;padding:16px}
+#recommendation .sub{color:var(--teal);flex:none}
+#proposed{overflow-wrap:anywhere}
+#why:empty{display:none}
+@media(max-width:680px){
+	.method button{font-size:14px;min-height:43px}
+	#autoHelp,#usbIntro p{font-size:13px;margin-top:12px}
+	#usbIntro p{margin-bottom:15px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -1,4 +1,5 @@
 import { boards, families, fileName, flashPlan } from './boards.mjs';
+import { identify } from './identify.mjs';
 import { matches, requireHardware, install, layoutChanged, prepare, localDeviceLink } from './flash.mjs';
 
 const $ = id => document.getElementById(id);
@@ -11,7 +12,18 @@ const current = () => byId($('board').value);
 const version = () => $('version').value;
 const label = b => b.title + (b.title.includes(' MB') ? '' : '  ·  ' + b.mb + ' MB');
 const logSink = {log() {}, debug() {}, warn() {}, error() {}};
-let catalog, session, writing = false, wifiSession;
+let catalog, session, writing = false, wifiSession, automatic = true;
+
+// The automatic path needs only a release. A hidden manual choice never participates.
+function setMethod(auto) {
+	automatic = auto;
+	$('automatic').setAttribute('aria-pressed', String(auto));
+	$('manual').setAttribute('aria-pressed', String(!auto));
+	for (const id of ['manualFields', 'manualSummary', 'manualTools']) $(id).hidden = auto;
+	for (const id of ['autoHelp', 'usbIntro', 'autoTools']) $(id).hidden = !auto;
+	if (supported) $('connect').querySelector('span').textContent = auto ? '连接并识别' : '连接设备';
+	if (catalog) update();
+}
 
 // Keep every transition explicit so a connection can never start a write.
 function show(id, message = '') {
@@ -32,6 +44,8 @@ function show(id, message = '') {
 
 // Display the chosen release and application. The USB boot files are never offered as OTA files.
 function update() {
+	$('release').href = releasesURL + '/tag/v' + version();
+	if (automatic) return;
 	const b = current();
 	const app = flashPlan(catalog, version(), b).at(-1);
 	text('variant', b.title);
@@ -41,7 +55,6 @@ function update() {
 	text('bytes', size(app.size));
 	text('filename', fileName(version(), b));
 	text('digest', app.sha256);
-	$('release').href = releasesURL + '/tag/v' + version();
 	$('sums').href = 'firmware/' + version() + '/SHA256SUMS.txt';
 	$('downloadBin').href = app.url;
 	$('downloadBin').download = fileName(version(), b);
@@ -109,7 +122,7 @@ async function disconnect(reset = true) {
 	try { await active.transport.disconnect(); } catch { active.manualReset = true; }
 }
 
-// An explicit re-selection is required if automatic detection changes the suggested board.
+// Detect first. Only ask for a model on the manual path or when there is no safe suggestion.
 async function connect() {
 	if (!supported || session || writing) return;
 	let port;
@@ -142,10 +155,16 @@ async function connect() {
 		const table = options[0].boot.length ? await loader.readFlash(0x8000, 0x1000) : null;
 		Object.assign(session, {family, mb, table, options});
 		$('compatible').replaceChildren(new Option('请按开发板型号选择', ''), ...options.map(b => new Option(label(b), b.id)));
-		const match = options.includes(current());
-		if (match) $('compatible').value = current().id;
+		const picked = automatic ? await identify(loader, family, mb, table, catalog)
+			: {board: options.includes(current()) ? current() : null};
+		$('compatible').value = picked.board?.id || '';
+		$('recommendation').hidden = !automatic || !picked.board;
+		$('otherBoards').hidden = automatic && !!picked.board;
+		$('change').hidden = options.length === 1;
+		text('proposed', picked.board?.title || '');
+		text('why', picked.reason || '');
 		text('detected', `${family}  ·  ${mb} MB  ·  v${session.version}`);
-		show('confirm', match ? '' : '已选固件与设备不符。请从下方兼容型号中重新选择。');
+		show('confirm', !automatic && !picked.board ? '已选固件与设备不符，请从下方兼容型号中重新选择。' : '');
 		await confirmBoard();
 	} catch (err) {
 		await disconnect();
@@ -157,7 +176,9 @@ async function connect() {
 // Inspect the existing partition layout before allowing the user to confirm a board.
 async function confirmBoard() {
 	const active = session;
+	if (!active || writing) return;
 	const b = byId($('compatible').value);
+	const requestId = active.requestId = (active.requestId || 0) + 1;
 	active.board = null;
 	active.changed = false;
 	$('erase').checked = $('ack').checked = false;
@@ -170,7 +191,7 @@ async function confirmBoard() {
 	text('confirmNote', '正在下载并校验固件和启动文件…');
 	try {
 		const files = await prepare(catalog, active.version, b);
-		if (session !== active || $('compatible').value !== b.id) return;
+		if (session !== active || active.requestId !== requestId || $('compatible').value !== b.id) return;
 		active.changed = layoutChanged(active.table, b, files);
 		Object.assign(active, {board: b, files});
 		text('confirmNote', b.detail + '  文件 SHA-256 已核对。');
@@ -179,7 +200,7 @@ async function confirmBoard() {
 		$('erase').disabled = $('ack').disabled = false;
 		updateConsent();
 	} catch {
-		if (session === active && $('compatible').value === b.id)
+		if (session === active && active.requestId === requestId && $('compatible').value === b.id)
 			text('confirmNote', '未通过文件或分区校验，写入已锁定。请断开并刷新后重试。');
 	}
 }
@@ -191,7 +212,7 @@ function updateConsent() {
 	$('ack').disabled = !ready;
 	$('write').disabled = !ready || !$('ack').checked;
 	text('eraseInfo', erase ? '所有数据都将被删除，无法撤销。' : '默认仅重写固件所需区域。升级前仍需备份，尤其是跨版本安装时。');
-	text('ackText', erase ? '我已核对型号并同意清除设备上的所有数据' : '我已核对型号、PSRAM 和引脚布局，并已备份重要数据');
+	text('ackText', erase ? '我确认安装所示固件，并同意清除设备上的所有数据' : '我确认安装所示固件，已备份重要数据或设备为空白板');
 	text('write', erase ? '擦除并写入' : '开始写入');
 }
 
@@ -307,7 +328,7 @@ async function start() {
 			$('families').append(btn);
 		}
 		setFamily(families[0]);
-		$('version').disabled = $('board').disabled = $('hash').disabled = $('openFiles').disabled = false;
+		$('version').disabled = $('board').disabled = $('hash').disabled = $('openFiles').disabled = $('filesAlt').disabled = false;
 		$('connect').disabled = !supported;
 		text('support', supported ? '浏览器支持 Web Serial' : '请使用电脑上的 Chrome 或 Edge');
 		if (!supported) {
@@ -323,10 +344,19 @@ async function start() {
 	}
 }
 
+$('automatic').onclick = () => setMethod(true);
+$('manual').onclick = () => setMethod(false);
+$('change').onclick = () => {
+	$('otherBoards').hidden = false;
+	$('recommendation').hidden = true;
+	text('why', '请根据硬件选择，切换后会重新校验固件。');
+	$('compatible').focus();
+};
 $('version').onchange = $('board').onchange = update;
-$('how').onclick = () => { $('which').open = true; $('which').scrollIntoView({block: 'center'}); };
+for (const [button, target] of [['how', 'which'], ['trouble', 'ports']])
+	$(button).onclick = () => { $(target).open = true; $(target).scrollIntoView({block: 'center'}); };
 $('search').oninput = $('fileVersion').onchange = renderFiles;
-$('openFiles').onclick = () => dialog(true);
+$('openFiles').onclick = $('filesAlt').onclick = () => dialog(true);
 $('hash').onclick = () => dialog(false);
 $('drawer').querySelector('.close').onclick = () => $('drawer').close();
 $('drawer').onclick = e => { if (e.target === $('drawer') && !e.target.closest('button')) {

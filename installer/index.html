@@ -47,7 +47,7 @@
 		<div>
 			<div class="eyebrow"><span></span> WLED <b>/</b> WEB INSTALLER</div>
 			<h1>WLED 中文版<span>在线安装</span></h1>
-			<p>用 USB 数据线连接开发板，直接在浏览器中刷写固件和配置网络。</p>
+			<p>用 USB 数据线连接控制器，自动识别芯片，推荐适合的中文固件。</p>
 		</div>
 		<img class="board" alt="" src="board.svg" width="570" height="270">
 	</section>
@@ -55,7 +55,7 @@
 	<noscript>请先启用 JavaScript，或从下方 GitHub 发布页下载固件。</noscript>
 	<section class="wizard" id="installer" aria-label="安装向导">
 		<ol class="steps">
-			<li aria-current="step"><i>1</i>选择固件</li>
+			<li aria-current="step"><i>1</i>连接设备</li>
 			<li><i>2</i>确认设备</li>
 			<li><i>3</i>写入固件</li>
 			<li><i>4</i>网络配置</li>
@@ -63,14 +63,27 @@
 		<div id="feedback" role="status" hidden></div>
 		<div id="choice" class="sheet">
 			<div class="fields">
+				<div class="label"><span id="methodLabel">安装方式</span><span class="muted">支持 29 款固件</span></div>
+				<div class="chips method" role="group" aria-labelledby="methodLabel">
+					<button id="automatic" aria-pressed="true"><svg><use href="#icon-usb"/></svg>自动识别</button>
+					<button id="manual" aria-pressed="false"><svg><use href="#icon-cpu"/></svg>手动选型</button>
+				</div>
 				<div class="label"><label for="version">固件版本</label><a id="release" class="sub" href="https://github.com/xws4512/WLED-ZH-CN/releases" rel="noopener" target="_blank">发行说明 <svg><use href="#icon-arrow"/></svg></a></div>
 				<div class="select"><select disabled id="version"><option>正在获取版本…</option></select><svg><use href="#icon-down"/></svg></div>
+				<p id="autoHelp">无需先选品牌或型号。连接后优先匹配原有 WLED 型号，空白板按芯片和闪存容量推荐。</p>
+				<div id="manualFields" hidden>
 				<div class="label"><span id="chipLabel">芯片系列</span><span class="muted" id="count"></span></div>
 				<div class="chips" role="group" aria-labelledby="chipLabel" id="families"></div>
 				<div class="label"><label for="board">开发板型号</label><button class="sub" id="how"><svg><use href="#icon-help"/></svg>如何选型</button></div>
 				<div class="select"><select disabled id="board"><option>正在读取型号…</option></select><svg><use href="#icon-down"/></svg></div>
+				</div>
 			</div>
 			<aside>
+				<div id="usbIntro">
+					<div class="product"><div class="cpu"><svg><use href="#icon-usb"/></svg></div><h2>连接你的控制器</h2></div>
+					<p>点击下方按钮，在浏览器弹窗中选择 USB 串口。识别时设备可能重启，确认前不会写入固件。</p>
+				</div>
+				<div id="manualSummary" hidden>
 				<div class="product"><div class="cpu"><svg><use href="#icon-cpu"/></svg></div><h2 id="variant">固件信息</h2></div>
 				<p id="note"></p>
 				<dl class="metrics">
@@ -78,8 +91,10 @@
 					<div><dt>闪存模式</dt><dd id="mode">—</dd></div>
 					<div><dt>固件大小</dt><dd id="bytes">—</dd></div>
 				</dl>
-				<button type="button" id="connect" class="primary" disabled><svg><use href="#icon-usb"/></svg><span>连接设备</span></button>
-				<div class="secondary"><a id="downloadBin" download><svg><use href="#icon-download"/></svg>下载固件</a><span></span><button id="hash" disabled><svg><use href="#icon-shield"/></svg>校验值</button></div>
+				</div>
+				<button type="button" id="connect" class="primary" disabled><svg><use href="#icon-usb"/></svg><span>连接并识别</span></button>
+				<div class="secondary" id="autoTools"><button id="trouble"><svg><use href="#icon-help"/></svg>找不到串口？</button><span></span><button id="filesAlt" disabled><svg><use href="#icon-download"/></svg>全部固件</button></div>
+				<div class="secondary" id="manualTools" hidden><a id="downloadBin" download><svg><use href="#icon-download"/></svg>下载固件</a><span></span><button id="hash" disabled><svg><use href="#icon-shield"/></svg>校验值</button></div>
 			</aside>
 		</div>
 		<div class="stage" id="busy" hidden>
@@ -87,10 +102,14 @@
 			<p id="busyNote"></p>
 		</div>
 		<div class="stage" id="confirm" hidden>
-			<h2 tabindex="-1">核对已连接的开发板</h2>
+			<h2 tabindex="-1">确认安装</h2>
 			<p class="device" id="detected"></p>
-			<label for="compatible">选择与实物相符的固件</label>
-			<div class="select"><select id="compatible"></select><svg><use href="#icon-down"/></svg></div>
+			<div class="label" id="recommendation" hidden><strong id="proposed"></strong><button class="sub" id="change"><svg><use href="#icon-swap"/></svg>更换固件</button></div>
+			<p class="small" id="why"></p>
+			<div id="otherBoards">
+				<label for="compatible">与芯片和容量匹配的固件</label>
+				<div class="select"><select id="compatible"></select><svg><use href="#icon-down"/></svg></div>
+			</div>
 			<p id="confirmNote"></p>
 			<p id="layout" class="warn" hidden></p>
 			<label class="line"><input type="checkbox" id="erase">擦除全部闪存，包括 Wi-Fi、设置、预设和自定义文件</label>
@@ -121,8 +140,8 @@
 
 	<section id="faq" class="faq">
 		<div class="label"><h2>常见问题</h2><a class="sub" href="https://kno.wled.ge/basics/getting-started/" rel="noopener noreferrer" target="_blank">WLED 官方指南 <svg><use href="#icon-arrow"/></svg></a></div>
-		<details id="which"><summary>如何确认芯片系列、闪存容量和 PSRAM？</summary><p>查看模组金属屏蔽罩的丝印和厂商资料。经典 ESP32-WROOM-32 常用 4 MB 通用版，C3、S2 和 S3 需各自对应的固件。连接后网页会识别芯片和闪存容量。PSRAM 类型、以太网芯片和 HUB75 接线仍要手动核对。不要根据容量猜测专用板型。</p></details>
-		<details><summary>连接时找不到串口，或一直无法连接？</summary><p>请用能传输数据的 USB 线直连电脑，关闭正在占用串口的程序。如果没有串口，检查开发板所用的 CH340 或 CP210x 驱动。部分板子需要按住 BOOT，短按一次 EN 或 RESET 后再松开 BOOT。串口授权由浏览器管理。</p></details>
+		<details id="which"><summary>不知道控制器型号，可以直接安装吗？</summary><p>选择“自动识别”并连接串口。网站会读取芯片、闪存容量，检查可识别的 WLED 固件标记，给出建议并等待你确认。若控制器带网口、连接 HUB75 矩阵屏或采用特殊内存，需按厂商资料核对专用固件。刷写后还需按实际接线配置灯珠类型、数量和 GPIO，网页无法从外壳识别这些信息。</p></details>
+		<details id="ports"><summary>连接时找不到串口，或一直无法连接？</summary><p>请用能传输数据的 USB 线直连电脑，关闭正在占用串口的程序。如果没有串口，检查开发板所用的 CH340 或 CP210x 驱动。部分板子需要按住 BOOT，短按一次 EN 或 RESET 后再松开 BOOT。串口授权由浏览器管理。</p></details>
 		<details><summary>已有 WLED，怎样尽量保留设置？</summary><p>先在“设置 → 安全与更新”备份配置、预设及自定义文件。支持 OTA 时，建议下载匹配的 .bin，从设备的“信息 → 更新固件”页手动上传。USB 安装会重写启动区，即使不整片擦除也不能保证保留原数据。不要使用本工具刷写启用了闪存加密或安全启动的设备。</p></details>
 		<details><summary>是否可以在手机上安装？</summary><p>浏览器需要支持 Web Serial。推荐用电脑上的 Chrome 或 Edge。手机可以浏览型号和下载应用固件，已有设备也可通过局域网的 WLED 升级页更新。</p></details>
 	</section>

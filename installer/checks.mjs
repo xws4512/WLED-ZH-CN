@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 import { boards, families, fileName, flashPlan } from './boards.mjs';
+import { descriptor, identify } from './identify.mjs';
 import { install, matches, prepare, layoutChanged, localDeviceLink, requireHardware } from './flash.mjs';
 
 const read = path => readFileSync(join('public', path));
@@ -58,6 +59,60 @@ test('29 distinct profiles cover every application exactly once', () => {
 			.trim().split(/\r?\n/).map(s => s.split('  ')[1]).filter(f => f.endsWith('.bin'));
 		assert.deepEqual(boards.map(b => fileName(release.version, b)).sort(), manifest.sort());
 	}
+});
+
+test('default mode has a single connection path without a model picker', () => {
+	const html = read('index.html').toString();
+	assert.match(html, /id="automatic" aria-pressed="true"/);
+	assert.match(html, /id="manualFields" hidden/);
+	assert.match(html, /id="manualSummary" hidden/);
+	assert.match(html, /连接并识别/);
+});
+
+test('all shipped WLED application descriptors identify the exact edition by hardware type', async () => {
+	for (const b of boards) {
+		const app = read('firmware/' + version + '/' + fileName(version, b));
+		const offset = b.boot.length ? 0x120 : 0x1018;
+		const meta = app.subarray(offset, offset + 112);
+		assert.equal(descriptor(meta), b, b.id);
+		const table = b.boot.length ? read('boot/' + b.boot[1][1]) : null;
+		const loader = {chip: {}, readFlash: async (address, length) => {
+			assert.equal(length, 112);
+			return address === b.offset + offset ? meta : new Uint8Array(112).fill(255);
+		}};
+		const result = await identify(loader, b.family, b.mb, table, catalog);
+		assert.equal(result.board, b, b.id);
+		const corrupted = Uint8Array.from(meta);
+		corrupted[104] ^= 1;
+		assert.equal(descriptor(corrupted), undefined);
+	}
+});
+
+test('blank hardware picks a standard build without auto-selecting special hardware', async () => {
+	for (const [chip, mb, cap, id] of [
+		['ESP32', 4, 0, 'ESP32'], ['ESP32-C3', 4, 0, 'ESP32-C3'], ['ESP32-S2', 4, 0, 'ESP32-S2'],
+		['ESP32-S3', 4, 2, 'ESP32-S3_4M_qspi'], ['ESP32-S3', 8, 0, 'ESP32-S3_8MB_none'],
+		['ESP32-S3', 8, 1, 'ESP32-S3_8MB_opi'], ['ESP32-S3', 8, 2, 'ESP32-S3_8MB_qspi'],
+		['ESP32-S3', 16, 1, 'ESP32-S3_16MB_opi'], ['ESP32-S3', 32, 0, undefined],
+		['ESP8266', 1, 0, 'ESP01'], ['ESP8266', 2, 0, 'ESP02'], ['ESP8266', 4, 0, 'ESP8266'],
+		['ESP32-C6', 4, 0, undefined]
+	]) {
+		const loader = {chip: {getPsramCap: async () => cap}, readFlash: async () => new Uint8Array(112).fill(255)};
+		const result = await identify(loader, chip, mb, new Uint8Array(4096).fill(255), catalog);
+		assert.equal(result.board?.id, id);
+	}
+});
+
+test('conflicting OTA hints require a choice and unfamiliar layouts do not guide reads', async () => {
+	const table = read('boot/part-4MB_1MB_FS.bin');
+	const loader = {chip: {}, readFlash: async addr => {
+		const b = addr < 0x20000 ? boards[0] : boards[1];
+		return read('firmware/' + version + '/' + fileName(version, b)).slice(288, 400);
+	}};
+	assert.equal((await identify(loader, 'ESP32', 4, table, catalog)).board, undefined);
+	loader.readFlash = () => assert.fail('must not read a location from an unrecognized table');
+	const unknown = new Uint8Array(4096);
+	assert.equal((await identify(loader, 'ESP32', 4, unknown, catalog)).board, first);
 });
 
 for (const board of boards) test(board.id + ' checks every component and uses the correct offsets', async () => {

@@ -27,6 +27,8 @@ python -m http.server 8176 --bind 127.0.0.1 --directory public
 
 ## 硬件表与启动文件
 
+默认“自动识别”无需选择板型。`identify.mjs` 只在已知布局下读取 WLED 应用描述区的 112 字节，参考 [WLED 元数据结构](../wled00/wled_metadata.h) 校验名称。两个 OTA 槽出现不同标记时不自行决定。未找到标记时按芯片、容量及可读的 S3 内置 PSRAM 信息推荐普通版本。新旧固件标记只能说明安装过的版本，不能证明厂商接线。未知分区仍需备份并明确确认擦除。
+
 - `boards.mjs` 以 [官方发布配置](../.github/platformio_release.ini.template) 和 [PlatformIO 环境](../platformio.ini) 为依据。USB 安装会覆盖启动区域，应先备份。设备已运行 WLED 时，优先考虑通过设备本身的 OTA 功能更新。
 - ESP8266 系列使用 0x0000 的应用镜像。ESP32 和 S2 引导程序写入 0x1000，C3 和 S3 写入 0x0000。ESP32 各系列的分区表、OTA 启动数据和应用程序分别写入 0x8000、0xE000 和 0x10000。刷写前后使用 esptool 的校验机制，禁止根据文件名推断写入位置。
 - HD-WF2 按上游配置使用带 8 MB 标志的 QIO 引导程序和 4 MB、700 KB 文件区的布局。WROVER 使用同一分区布局和单独的 80 MHz QIO 引导程序。参考 [WLED 官方安装器](https://github.com/wled/WLED-WebInstaller/blob/main/app.js) 的 HUB75_LAYOUTS。
