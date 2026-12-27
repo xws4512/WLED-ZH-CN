@@ -27,6 +27,10 @@
 	<symbol id="icon-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.3c-.9.6-1.5 1-1.5 2M12 17h.01"/></symbol>
 	<symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
 	<symbol id="icon-wifi" viewBox="0 0 24 24"><path d="M2 8q10-9 20 0M5.5 12q6.5-6 13 0M9 16q3-3 6 0M12 20h.01"/></symbol>
+	<symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5M5 8a8 8 0 0 1 15 3M4 13a8 8 0 0 0 15 3"/></symbol>
+	<symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2 12q10-16 20 0Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+	<symbol id="icon-hide" viewBox="0 0 24 24"><path d="m3 3 18 18M9 5.5Q16 3 22 12l-3 4M5 8l-3 4q6 10 14 6M10 10a3 3 0 0 0 4 4"/></symbol>
+	<symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
 </svg>
 <header>
 	<nav class="wrap" aria-label="主导航">
@@ -54,7 +58,7 @@
 
 	<noscript>请先启用 JavaScript，或从下方 GitHub 发布页下载固件。</noscript>
 	<section class="wizard" id="installer" aria-label="安装向导">
-		<ol class="steps">
+		<ol class="steps" id="steps">
 			<li aria-current="step"><i>1</i>连接设备</li>
 			<li><i>2</i>确认设备</li>
 			<li><i>3</i>写入固件</li>
@@ -123,25 +127,38 @@
 			<p>请勿关闭网页、拔出数据线或断开电源。</p>
 		</div>
 		<div class="stage" id="finish" hidden>
-			<h2 tabindex="-1">写入完成，校验通过</h2><p id="installed"></p>
-			<p>可通过 USB 为支持 Improv 的设备设置 Wi-Fi。若使用原生 USB，请等待设备重启，再选择重新出现的串口。</p>
-			<div id="wifiBox" hidden>
-				<label for="ssid">2.4 GHz Wi-Fi 名称</label><input id="ssid" type="text" maxlength="32" autocomplete="off" spellcheck="false">
-				<label for="pwd">Wi-Fi 密码</label><input id="pwd" type="password" maxlength="63" autocomplete="new-password">
-				<p class="small">名称和密码仅通过本机串口发送到已识别的 WLED 设备。</p>
-			</div>
+			<h2 id="finishTitle" tabindex="-1">写入完成，校验通过</h2><p id="installed"></p>
+			<p id="wifiIntro">待设备启动后，点击“设置 Wi-Fi”并选择 USB 串口。支持扫描的设备会列出附近的网络。</p>
 			<p id="wifiResult" role="status"></p>
 			<a id="lamp" class="device" hidden target="_blank" rel="noopener noreferrer">打开 WLED 控制页 ↗</a>
+			<div id="wifiBox" hidden>
+				<div class="label"><span id="nearby">设备附近的 Wi-Fi</span>
+					<button class="sub" id="rescan" type="button"><svg aria-hidden="true"><use href="#icon-refresh"/></svg><span id="scanText">重新扫描</span></button>
+				</div>
+				<p class="small" id="scanStatus" role="status"></p>
+				<div id="networks" role="group" aria-labelledby="nearby" hidden></div>
+				<label for="ssid">2.4 GHz Wi-Fi 名称</label>
+				<input id="ssid" type="text" maxlength="32" placeholder="点选上方网络，或手动输入名称" autocomplete="off" autocapitalize="none" spellcheck="false">
+				<label for="pwd">Wi-Fi 密码</label>
+				<div class="secret">
+					<input id="pwd" type="password" maxlength="63" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="请输入 Wi-Fi 密码">
+					<button type="button" id="reveal" aria-controls="pwd" aria-label="显示密码"><svg aria-hidden="true"><use href="#icon-eye"/></svg><span id="revealText">显示</span></button>
+				</div>
+				<p class="small">名称和密码仅通过本机串口发送到已识别的 WLED 设备。</p>
+			</div>
 			<div class="row"><button id="restart" class="outline">返回首页</button><button id="wifi" class="primary"><svg><use href="#icon-wifi"/></svg><span id="wifiText">设置 Wi-Fi</span></button></div>
-			<p class="small">不支持串口配网时，可连接设备的 WLED-AP 热点，在浏览器打开 4.3.2.1。</p>
+			<p class="small">如果串口无法扫描或配网，可在设备开启 WLED-AP 热点时连接该热点，打开 4.3.2.1，进入“Wi-Fi 与网络”扫描。</p>
 		</div>
-		<div class="footnote"><svg><use href="#icon-shield"/></svg><span id="support">请使用桌面版 Chrome 或 Edge</span><span class="dot"></span><span>刷写前请备份配置和预设，断开外部供电与灯带，再接 USB。</span></div>
+		<div class="footnote"><svg><use href="#icon-shield"/></svg><span id="support">请使用桌面版 Chrome 或 Edge</span><span class="dot"></span><span>请先备份配置和预设，断开外部供电与灯带，再接 USB。</span>
+			<button id="wifiOnly" type="button" class="sub" hidden><svg aria-hidden="true"><use href="#icon-wifi"/></svg>已刷好固件？仅配网</button>
+		</div>
 	</section>
 
 	<section id="faq" class="faq">
 		<div class="label"><h2>常见问题</h2><a class="sub" href="https://kno.wled.ge/basics/getting-started/" rel="noopener noreferrer" target="_blank">WLED 官方指南 <svg><use href="#icon-arrow"/></svg></a></div>
 		<details id="which"><summary>不知道控制器型号，可以直接安装吗？</summary><p>选择“自动识别”并连接串口。网站会读取芯片、闪存容量，检查可识别的 WLED 固件标记，给出建议并等待你确认。若控制器带网口、连接 HUB75 矩阵屏或采用特殊内存，需按厂商资料核对专用固件。刷写后还需按实际接线配置灯珠类型、数量和 GPIO，网页无法从外壳识别这些信息。</p></details>
 		<details id="ports"><summary>连接时找不到串口，或一直无法连接？</summary><p>请用能传输数据的 USB 线直连电脑，关闭正在占用串口的程序。如果没有串口，检查开发板所用的 CH340 或 CP210x 驱动。部分板子需要按住 BOOT，短按一次 EN 或 RESET 后再松开 BOOT。串口授权由浏览器管理。</p></details>
+		<details><summary>已经刷好固件，能单独配网吗？为什么没有 Wi-Fi 列表？</summary><p>点击“已刷好固件？仅配网”，选择运行 WLED 的 USB 串口。连接可能让设备重启，不会重刷。网络由控制器扫描。隐藏网络可手动输入。16.1.0-zh.1 的 ESP32-C3、S2、S3 及 ESP02_min 未启用串口扫描，可手动输入，或从设备自身的 Wi-Fi 设置页扫描。</p></details>
 		<details><summary>已有 WLED，怎样尽量保留设置？</summary><p>先在“设置 → 安全与更新”备份配置、预设及自定义文件。支持 OTA 时，建议下载匹配的 .bin，从设备的“信息 → 更新固件”页手动上传。USB 安装会重写启动区，即使不整片擦除也不能保证保留原数据。不要使用本工具刷写启用了闪存加密或安全启动的设备。</p></details>
 		<details><summary>是否可以在手机上安装？</summary><p>浏览器需要支持 Web Serial。推荐用电脑上的 Chrome 或 Edge。手机可以浏览型号和下载应用固件，已有设备也可通过局域网的 WLED 升级页更新。</p></details>
 	</section>

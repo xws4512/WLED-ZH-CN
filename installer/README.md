@@ -4,6 +4,14 @@
 
 本目录是独立的静态站点，使用 [Espressif esptool-js](https://github.com/espressif/esptool-js)、浏览器 Web Serial 及 [Improv Wi-Fi](https://www.improv-wifi.com/serial/)。所有脚本、固件和启动文件均由本站同源提供。浏览器只在用户选择串口后连接设备。网络凭据仅经本机串口交给返回 WLED 标识的设备，请只连接可信硬件。
 
+## USB 配网
+
+写入固件后点击“设置 Wi-Fi”。已刷好固件的控制器可在首页点击“已刷好固件？仅配网”，直接选择串口，不会重新写入固件。串口打开时设备可能重启。只有设备通过 Improv 报告 WLED 标识后，网站才会请求附近的 Wi-Fi 列表。
+
+扫描由控制器执行，结果按信号强弱排列，点击网络即可填写名称。隐藏网络或扫描失败时可手动输入。密码默认隐藏，点击“显示”或“隐藏”可切换。切换网络、提交或断开连接会清空密码。列表和凭据不会发给安装站或写入浏览器本地存储。
+
+16.1.0-zh.1 的 ESP32-C3、ESP32-S2、ESP32-S3 以及 ESP02_min 已在固件中关闭 Improv 串口扫描。若设备不支持串口扫描，仍可手动填写，或在设备自己的“Wi-Fi 与网络”设置页扫描。详见 [Improv 串口协议](https://www.improv-wifi.com/serial/) 和 [本版本的实现](../wled00/improv.cpp)。
+
 ## 发布
 
 1. 保持 Pages 来源为 GitHub Actions。默认分支 `zh-CN` 的 [部署流程](../.github/workflows/installer.yml) 在发布任务成功、手动发布正式版或推送网站改动后运行，也可以手动重新部署。

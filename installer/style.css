@@ -127,6 +127,37 @@ progress{width:100%;height:12px;accent-color:var(--teal)}
 .stage .small,.small{font-size:13px;color:#9eb0c4}
 #eraseInfo{margin-left:27px}
 #wifiResult:not(:empty){border-left:2px solid var(--teal);padding-left:15px}
+#wifiOnly{margin-left:auto;color:var(--teal);font-size:14px;min-height:32px;white-space:nowrap}
+#wifiOnly:hover,#reveal:hover,#rescan:hover{color:white}
+#wifiBox{margin-top:18px}
+#rescan{color:var(--teal);font-size:14px;gap:6px;min-height:32px}
+#rescan[aria-busy=true] svg{animation:spin 1.2s linear infinite}
+#scanStatus{margin:3px 0 10px}
+#networks{max-height:215px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid #354357;border-radius:10px;background:var(--field)}
+.network{display:flex;width:100%;min-height:51px;align-items:center;gap:12px;text-align:left;padding:10px 14px;color:var(--text)}
+.network+.network{border-top:1px solid var(--line)}
+.network:hover,.network[aria-pressed=true]{background:#193839;color:var(--teal)}
+.network:focus-visible{outline-offset:-3px}
+.network bdi{min-width:0;flex:1;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:550}
+.network small{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+.network small svg{width:15px;height:15px}
+.network>svg{color:var(--teal)}
+.secret{position:relative}
+#pwd{padding-right:94px}
+#pwd::-ms-reveal{display:none}
+#pwd:disabled{color:var(--dim)}
+#reveal{position:absolute;inset:4px 5px 4px auto;padding:0 11px;display:flex;align-items:center;gap:6px;border-radius:7px;color:var(--teal);font-size:14px}
+#reveal:focus-visible{outline-offset:0}
+#wifiIntro:empty,#installed:empty{display:none}
+@media(max-width:860px){
+	.footnote{flex-wrap:wrap}
+	#wifiOnly{margin-left:0}
+}
+@media(max-width:480px){
+	.network{gap:7px;padding:10px}
+	.network small{font-size:12px;gap:5px}
+	#networks{max-height:175px}
+}
 dialog{width:min(620px,92vw);max-height:90vh;max-height:90dvh;overflow:auto;background:var(--panel);color:#eef3fa;border:1px solid #34455b;border-radius:19px;padding:26px}
 dialog::backdrop{background:#03070dc7;backdrop-filter:blur(6px)}
 dialog .label{margin-bottom:20px}

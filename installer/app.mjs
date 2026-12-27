@@ -1,6 +1,7 @@
 import { boards, families, fileName, flashPlan } from './boards.mjs';
 import { identify } from './identify.mjs';
-import { matches, requireHardware, install, layoutChanged, prepare, localDeviceLink } from './flash.mjs';
+import { matches, requireHardware, install, layoutChanged, prepare } from './flash.mjs';
+import { setupWifi } from './wifi.mjs';
 
 const $ = id => document.getElementById(id);
 const text = (id, value) => { $(id).textContent = value; };
@@ -11,8 +12,8 @@ const byId = id => boards.find(b => b.id === id);
 const current = () => byId($('board').value);
 const version = () => $('version').value;
 const label = b => b.title + (b.title.includes(' MB') ? '' : '  ·  ' + b.mb + ' MB');
-const logSink = {log() {}, debug() {}, warn() {}, error() {}};
-let catalog, session, writing = false, wifiSession, automatic = true;
+let catalog, session, writing = false, automatic = true;
+const wifi = setupWifi(document, {enter: () => show('finish'), leave: () => show('choice')});
 
 // The automatic path needs only a release. A hidden manual choice never participates.
 function setMethod(auto) {
@@ -37,6 +38,7 @@ function show(id, message = '') {
 	text('feedback', message);
 	$('feedback').hidden = !message;
 	$('openFiles').disabled = id !== 'choice' || !catalog;
+	$('wifiOnly').hidden = !supported || id !== 'choice';
 	$(id).querySelector('h2[tabindex]')?.focus({preventScroll: true});
 	if ($('installer').getBoundingClientRect().top < -45 || id !== 'choice' && innerWidth < 760)
 		$('installer').scrollIntoView({block: 'start'});
@@ -238,8 +240,7 @@ async function flash() {
 		await install(loader, board, files, {confirmed: true, erase, table, progress});
 		await disconnect();
 		text('installed', `${board.title} · v${active.version}。` + (active.manualReset ? '请短按 RESET 重启开发板。' : '设备正在重启。'));
-		text('wifiResult', '');
-		show('finish');
+		wifi.begin();
 	} catch (err) {
 		await disconnect(false);
 		show('choice', /SHA-256|不符|安全启动|分区表不同/.test(err.message) ? err.message :
@@ -247,69 +248,9 @@ async function flash() {
 	} finally { writing = false; }
 }
 
-// Release serial readers and forget the typed credentials after every attempt.
-async function closeWifi() {
-	const active = wifiSession;
-	wifiSession = null;
-	$('pwd').value = $('ssid').value = '';
-	$('wifiBox').hidden = true;
-	text('wifiText', '设置 Wi-Fi');
-	if (!active) return;
-	try { await active.improv?.close(); } catch {}
-	try { await active.port.close(); } catch {}
-}
-
-// Check the reported firmware name via the Improv handshake before showing the network form.
-async function wifi() {
-	$('wifi').disabled = $('restart').disabled = true;
-	$('lamp').hidden = true;
-	try {
-		if (!wifiSession) {
-			const port = await navigator.serial.requestPort();
-			wifiSession = {port};
-			text('wifiResult', '正在检测设备的 Improv 配网功能…');
-			const {ImprovSerial} = await import('@improv-wifi/serial-sdk/dist/serial.js');
-			await port.open({baudRate: 115200});
-			const improv = new ImprovSerial(port, logSink);
-			wifiSession.improv = improv;
-			const info = await improv.initialize(9000);
-			if (info?.firmware !== 'WLED') throw Error('Unknown firmware');
-			text('wifiResult', '已连接 WLED。请输入网络信息。');
-			$('wifiBox').hidden = false;
-			text('wifiText', '发送到设备');
-			$('ssid').focus();
-			if (localDeviceLink(improv.nextUrl)) {
-				$('lamp').href = improv.nextUrl;
-				$('lamp').hidden = false;
-				text('wifiResult', '设备已联网。如无须更换网络，可直接打开控制页。');
-			}
-			return;
-		}
-		const {improv} = wifiSession;
-		const ssid = $('ssid').value, pwd = $('pwd').value;
-		const bytes = s => new TextEncoder().encode(s).length;
-		if (!ssid || bytes(ssid) > 32 || bytes(pwd) > 63) {
-			text('wifiResult', '请填写网络名称，名称最多 32 字节，密码最多 63 字节。');
-			return;
-		}
-		$('pwd').value = '';
-		text('wifiResult', '正在等待设备连接 Wi-Fi…');
-		await improv.provision(ssid, pwd, 35000);
-		const url = localDeviceLink(improv.nextUrl);
-		await closeWifi();
-		text('wifiResult', url ? '设备已联网，电脑需连接同一局域网。' : '配网请求已完成，请在路由器中查看设备 IP。');
-		if (url) {
-			$('lamp').href = url;
-			$('lamp').hidden = false;
-		}
-	} catch (e) {
-		await closeWifi();
-		text('wifiResult', e.name === 'NotFoundError' ? '已取消选择串口。' : '串口配网未完成。请核对网络和串口，或使用 WLED-AP 热点。');
-	} finally { $('wifi').disabled = $('restart').disabled = false; }
-}
-
 // Activate only releases whose full catalog and board mapping pass structural checks.
 async function start() {
+	$('wifiOnly').hidden = !supported;
 	try {
 		const response = await fetch('./catalog.json', {cache: 'no-store', mode: 'same-origin'});
 		if (!response.ok) throw Error();
@@ -378,10 +319,8 @@ $('cancel').onclick = async () => {
 $('ack').onchange = updateConsent;
 $('erase').onchange = () => { $('ack').checked = false; updateConsent(); };
 $('write').onclick = flash;
-$('wifi').onclick = wifi;
-$('restart').onclick = async () => { await closeWifi(); $('lamp').hidden = true; show('choice'); };
 window.addEventListener('beforeunload', e => {
 	if (writing) { e.preventDefault(); e.returnValue = ''; }
 });
-window.addEventListener('pagehide', () => { if (!writing) disconnect(); closeWifi(); });
+window.addEventListener('pagehide', () => { if (!writing) disconnect(); wifi.close(); });
 start();
